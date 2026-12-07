@@ -105,12 +105,19 @@ type ItemInput = {
 
 | Comando | Args | Devuelve |
 |---|---|---|
-| `pick_and_add_photos` | `itemId` | `Vec<PhotoDto>` (abre diálogo nativo) |
+| `list_photos` | `itemId` | `Vec<PhotoDto>` (portada primero) |
+| `pick_and_add_photos` | `itemId` | `AddPhotosResult { added: PhotoDto[], rejected: { file, message }[] }` (abre diálogo nativo; cancelar no añade nada) |
 | `add_photo_from_path` | `itemId`, `path` | `PhotoDto` |
-| `reorder_photos` | `itemId`, `orderedIds: Vec<i64>` | `Vec<PhotoDto>` |
-| `delete_photo` | `id` | `void` (borra archivo si queda huérfano) |
+| `reorder_photos` | `itemId`, `orderedIds: Vec<i64>` | `Vec<PhotoDto>` (la lista debe contener exactamente las fotos de la pieza) |
+| `delete_photo` | `id` | `void` (borra archivo y miniatura si quedan huérfanos; la siguiente foto pasa a portada) |
+| `get_data_root` | — | ruta absoluta de la carpeta de datos, para construir URLs `asset:` |
 
-Reglas: extensión permitida, máximo 20 MB, hash SHA-256 calculado antes de copiar; si el hash ya existe se reutiliza el archivo y solo se crea la fila.
+Reglas:
+- Extensiones `jpg`, `jpeg`, `png`, `webp`, `gif`, `bmp`, `tiff`/`tif` (sin distinguir mayúsculas), máximo 20 MB, y la imagen debe poder decodificarse. Si no, `VALIDATION`.
+- Al añadir varias fotos, las inválidas van a `rejected` y no bloquean las demás (caso límite 2 del PRD).
+- Se copia el archivo original sin recomprimir a `photos/<2 hex>/<sha256>.<ext>` y se genera la miniatura `photos/<2 hex>/<sha256>.thumb.jpg` (máx. 512 px). Las rutas guardadas son relativas a la carpeta de datos.
+- Si el hash ya existe en disco se reutiliza el archivo y solo se crea la fila; la misma foto en la misma pieza devuelve la existente.
+- El frontend muestra las fotos con `assetUrl(root, relPath)` de `app/src/lib/photos.ts` (protocolo `asset`, limitado a `$APPDATA/photos/**`).
 
 ### 3.4 Estadísticas
 

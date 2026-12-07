@@ -61,7 +61,7 @@ C:\Proyectos\Brewaria\
 ├── brewaria.db          # SQLite (WAL)
 ├── brewaria.db-wal
 ├── photos\
-│   └── ab\abcd1234...webp   # shards por 2 primeros hex del hash
+│   └── ab\abcd1234….jpg     # original sin recomprimir + abcd1234….thumb.jpg; shard = 2 primeros hex del hash
 └── backups\
     └── brewaria-2026-02-14T1830.zip
 ```
