@@ -118,6 +118,7 @@ pub fn run() {
             commands::photos::reorder_photos,
             commands::photos::delete_photo,
             commands::photos::get_data_root,
+            commands::photos::list_gallery,
             commands::settings::get_app_info,
             commands::settings::get_settings,
             commands::settings::set_setting,

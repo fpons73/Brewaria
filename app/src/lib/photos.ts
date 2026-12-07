@@ -15,6 +15,23 @@ export type Photo = {
   createdAt: string;
 };
 
+/** A photo of the catalog gallery (`list_gallery`). */
+export type GalleryPhoto = {
+  id: number;
+  relPath: string;
+  thumbPath: string | null;
+  itemId: number;
+  kind: import("@/lib/types").ItemKind;
+  itemName: string | null;
+  colnectCode: string | null;
+  beerId: number;
+  beerName: string;
+  country: string | null;
+  countryIso2: string | null;
+};
+
+export type GalleryFilter = { kind?: import("@/lib/types").ItemKind; countryId?: number };
+
 /** Result of `pick_and_add_photos`: invalid files are reported, never block the rest. */
 export type AddPhotosResult = {
   added: Photo[];

@@ -7,7 +7,7 @@ import type {
   ImportPreview,
   ImportReport,
 } from "@/lib/import";
-import type { AddPhotosResult, Photo } from "@/lib/photos";
+import type { AddPhotosResult, GalleryFilter, GalleryPhoto, Photo } from "@/lib/photos";
 import type { AppInfo, BackupSummary, DataFolder, Settings } from "@/lib/settings";
 import type {
   Beer,
@@ -75,6 +75,8 @@ export const api = {
   reorderPhotos: (itemId: number, orderedIds: number[]) =>
     call<Photo[]>("reorder_photos", { itemId, orderedIds }),
   deletePhoto: (id: number) => call<void>("delete_photo", { id }),
+  listGallery: (filter: GalleryFilter, page = 1, pageSize = 120) =>
+    call<Paged<GalleryPhoto>>("list_gallery", { filter, page, pageSize }),
 
   listCountries: () => call<Country[]>("list_countries"),
   listBreweries: (countryId?: number) => call<Brewery[]>("list_breweries", { countryId }),

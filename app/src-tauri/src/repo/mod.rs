@@ -5,6 +5,7 @@ pub mod beers;
 pub mod breweries;
 pub mod countries;
 pub mod country_codes;
+pub mod gallery;
 pub mod items;
 pub mod settings;
 pub mod stats;

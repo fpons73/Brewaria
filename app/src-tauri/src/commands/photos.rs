@@ -86,3 +86,20 @@ pub fn delete_photo(state: State<'_, AppState>, id: i64) -> AppResult<()> {
 pub fn get_data_root(state: State<'_, AppState>) -> String {
     state.paths.root.to_string_lossy().into_owned()
 }
+
+/// Photos of the whole catalog for the gallery (05-UI-UX §2.5).
+#[tauri::command]
+pub fn list_gallery(
+    state: State<'_, AppState>,
+    filter: Option<crate::repo::gallery::GalleryFilter>,
+    page: Option<i64>,
+    page_size: Option<i64>,
+) -> AppResult<crate::models::Paged<crate::repo::gallery::GalleryPhoto>> {
+    let conn = state.db()?;
+    crate::repo::gallery::list(
+        &conn,
+        &filter.unwrap_or_default(),
+        page.unwrap_or(1),
+        page_size.unwrap_or(120),
+    )
+}

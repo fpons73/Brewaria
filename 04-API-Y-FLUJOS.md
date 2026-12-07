@@ -123,6 +123,7 @@ type ItemInput = {
 | `pick_and_add_photos` | `itemId` | `AddPhotosResult { added: PhotoDto[], rejected: { file, message }[] }` (abre diálogo nativo; cancelar no añade nada) |
 | `add_photo_from_path` | `itemId`, `path` | `PhotoDto` |
 | `reorder_photos` | `itemId`, `orderedIds: Vec<i64>` | `Vec<PhotoDto>` (la lista debe contener exactamente las fotos de la pieza) |
+| `list_gallery` | `filter?: { kind?, countryId? }`, `page?`, `pageSize?` (120) | `Paged<GalleryPhoto>`: fotos de piezas y cervezas vivas, más recientes primero, con tipo, cerveza y país |
 | `delete_photo` | `id` | `void` (borra archivo y miniatura si quedan huérfanos; la siguiente foto pasa a portada) |
 | `get_data_root` | — | ruta absoluta de la carpeta de datos, para construir URLs `asset:` |
 

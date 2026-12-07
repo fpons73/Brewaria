@@ -21,7 +21,7 @@ Objective: roadmap Phase 6 (T6.1–T6.8) plus the `/gallery` screen of 05-UI-UX 
 | P6.1 | S1–S3, S6 backend: settings, backup, retention, restore staging, read-only lock | inline | done | feat(backup) |
 | P6.2 | S4, S6 UI: Ajustes page, auto backup + status bar, read-only banner | inline | done | feat(settings) |
 | P6.3 | S5, S7 global search, shortcuts, a11y pass | inline | done | feat(search) |
-| P6.4 | S9 gallery | inline | pending | |
+| P6.4 | S9 gallery | inline | done | feat(gallery) |
 | P6.5 | S8 installer build | inline | pending | |
 
 ## Log
@@ -31,3 +31,4 @@ Objective: roadmap Phase 6 (T6.1–T6.8) plus the `/gallery` screen of 05-UI-UX 
 - L3: P6.1 done. Tests: ZIP has `brewaria.db` + `photos/`; 11 backups → 10; failed backup keeps previous ZIP and `last_run`; restore round trip and undo; second instance read-only with `READ_ONLY` writes. `cargo test`: 117 passed. New dependency `zip` 9.9 (deflate only).
 - L4: P6.2 done. Ajustes (Datos/Backups/Exportar/Apariencia/Acerca de), auto backup once per session from the layout, failures only in the status bar with Reintentar, read-only banner, restore toast. Theme is a shared store (header toggle + Apariencia) also saved to `ui.theme`. `pnpm test`: 36 passed; checked in the browser pane with a mocked backend.
 - L5: P6.3 done. Ctrl+K search dialog (combobox + listbox, arrows/Enter/Esc), global shortcuts, skip link to `main`, Spanish sr-only labels, `aria-keyshortcuts`. Ctrl+Shift+N only works on a beer page (items belong to a beer). `pnpm test`: 41 passed; dark mode checked in the browser pane.
+- L6: P6.4 done. `list_gallery(filter{kind,countryId}, page, pageSize)` returns live photos newest first; gallery grid with filters, "Cargar más", viewer with ←/→ and a link to the item. Tests: Rust gallery query (live-only, filters, paging); vitest viewer navigation. `pnpm test`: 42 passed.
