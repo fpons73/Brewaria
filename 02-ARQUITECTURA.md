@@ -73,7 +73,7 @@ Configuración SQLite al abrir: `journal_mode=WAL`, `foreign_keys=ON`, `synchron
 | ID | Decisión | Alternativas descartadas | Razón |
 |---|---|---|---|
 | ADR-01 | Tauri 2 en lugar de Electron | Electron | Binario y RAM mucho menores; WebView2 ya está en Win11 |
-| ADR-02 | SQLite embebido | JSON plano, IndexedDB | Consultas relacionales, transacciones, 1.184+ filas sin problema |
+| ADR-02 | SQLite embebido | JSON plano, IndexedDB | Consultas relacionales, transacciones, 1.183+ filas sin problema |
 | ADR-03 | Fotos en disco con hash, ruta en BD | BLOB en SQLite | Backup incremental más pequeño, no infla la BD, permite deduplicación |
 | ADR-04 | Lógica de negocio en Rust (`services`) y no solo en el frontend | Todo en TS | Importación, hash y ZIP necesitan disco real; testeable con `cargo test` |
 | ADR-05 | Un solo comando `import_colnect` transaccional por archivo | Importar fila a fila desde la UI | Atomicidad y rendimiento |

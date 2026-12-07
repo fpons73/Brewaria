@@ -60,19 +60,23 @@ erDiagram
 |---|---|---|
 | `id` | INTEGER | PK |
 | `name` | TEXT | NOT NULL |
-| `city` | TEXT | |
-| `country_id` | INTEGER | FK `countries(id)` ON DELETE RESTRICT |
+| `city` | TEXT | `Ciudad` |
+| `region` | TEXT | parte tras " - " de `Pais` ("España - Madrid" → `Madrid`) |
+| `country_id` | INTEGER | FK `countries(id)` ON DELETE RESTRICT, NULL si la fila no tiene país |
 | `notes` | TEXT | |
 | `created_at` / `updated_at` | TEXT | NOT NULL, ISO-8601 UTC |
 
-Índice único: `UNIQUE(name, country_id)`.
+Índice único: `(name COLLATE NOCASE, IFNULL(country_id, 0))`. Si una cervecería ya existe, `region` y `city` solo se rellenan cuando están vacías; nunca se sobrescriben.
+
+**País y región.** La columna `Pais` del Excel mezcla país y región (`España - Madrid`). Al importar se separa por " - ": la primera parte es el país y el resto la región de la cervecería. Las erratas conocidas se corrigen con una tabla de alias (`Inglarerra` → `Inglaterra`).
 
 ### 2.3 `beers`
 | Columna | Tipo | Nota / mapeo desde `2. Colección.xlsx` |
 |---|---|---|
 | `id` | INTEGER PK | |
 | `name` | TEXT NOT NULL | `Nombre` |
-| `brewery_id` | INTEGER FK | `Cervecera` (+ `Colaboración` en `collaboration`) |
+| `brewery_id` | INTEGER FK NULL | `Cervecera` + `Pais` + `Ciudad` (upsert de cervecería y país) |
+| `collaboration` | TEXT | `Colaboración` |
 | `fermentation` | TEXT | `Fermentación` (Ale / Lager / Espontánea) |
 | `bjcp_style` | TEXT | `Estilo BJCP` |
 | `family` | TEXT | `Familia` |
@@ -81,7 +85,7 @@ erDiagram
 | `abv` | REAL | `ABV` — normalizado a **porcentaje** (0.056 → 5.6) |
 | `ibu` | REAL | `IBU` |
 | `smr` | REAL | `SMR` |
-| `format` | TEXT | `Formato` (Botella / Lata / Grifo) |
+| `format` | TEXT NULL | `Formato`: Botella → `bottle`, Lata → `can`, Grifo → `tap`, otro → `other` |
 | `volume_ml` | INTEGER | `Volumen` |
 | `glassware` | TEXT | `Vajilla` |
 | `price` | REAL | `Precio` |
@@ -98,6 +102,14 @@ erDiagram
 | `deleted_at` | TEXT NULL | borrado lógico |
 
 Índices: `idx_beers_brewery(brewery_id)`, `idx_beers_name(name)`, `idx_beers_deleted(deleted_at)`.
+
+**Obligatoriedad.** La base de datos solo exige `name`. Cervecería, país y formato son obligatorios en el formulario (H1), pero pueden faltar en la importación: la colección real tiene 1 fila sin cervecería, 8 sin país y 9 sin formato. Se importan con aviso.
+
+**Conversiones al importar** (`app/src-tauri/src/import/collection.rs`):
+- `ABV` numérico es una fracción (formato % de Excel) y se guarda en porcentaje redondeado a 2 decimales; `ABV` escrito como texto (`´4`) ya es porcentaje y genera aviso.
+- Texto con letras en una columna numérica (`13EBC` en `SMR`) se descarta con aviso; no se adivina la unidad.
+- Notas redondeadas a 2 decimales. `Nota Mía` fuera de 1–5 se descarta con aviso.
+- Fechas a `YYYY-MM-DD`. Nombres numéricos (`1900`) se guardan como texto.
 
 ### 2.4 `items` (piezas)
 | Columna | Tipo | Restricción | Nota |
@@ -121,14 +133,14 @@ erDiagram
 | `created_at` / `updated_at` | TEXT | | |
 | `deleted_at` | TEXT NULL | | |
 
-Índices: `idx_items_beer(beer_id)`, `idx_items_kind(kind)`, `idx_items_colnect(colnect_code)`, único parcial `UNIQUE(beer_id, kind, colnect_code) WHERE colnect_code IS NOT NULL AND deleted_at IS NULL`.
+Índices: `idx_items_beer(beer_id)`, `idx_items_kind(kind)`, `idx_items_colnect(beer_id, kind, colnect_code)`. No es único: H2 permite forzar una pieza repetida. Sin forzar, el repositorio suma la cantidad a la pieza viva con mismo `(beer_id, kind, colnect_code)`.
 
 ### 2.5 `photos`
 | Columna | Tipo | Restricción |
 |---|---|---|
 | `id` | INTEGER PK | |
 | `item_id` | INTEGER FK | NOT NULL, ON DELETE CASCADE |
-| `sha256` | TEXT | NOT NULL UNIQUE — deduplicación |
+| `sha256` | TEXT | NOT NULL, `UNIQUE(item_id, sha256)` — el archivo en disco es único por hash; varias piezas pueden compartirlo (T2.1) |
 | `rel_path` | TEXT | NOT NULL, relativa a la carpeta de datos |
 | `thumb_path` | TEXT | miniatura 512 px |
 | `mime` | TEXT | |

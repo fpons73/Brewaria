@@ -23,8 +23,8 @@ Cada tarea es atómica y verificable. Una tarea se marca hecha solo con evidenci
 | T1.4 | Repositorio de piezas con upsert por `colnect_code` | Test: dos altas del mismo código suman cantidad |
 | T1.5 | Upsert de cervecería y país | Test de unicidad `(name, country_id)` |
 | T1.6 | Migración `V3__fts.sql` + búsqueda FTS5 | Test de búsqueda "Heineken" devuelve 1 |
-| T1.7 | Lector XLSX con `calamine` (adelantado desde la Fase 5) | Test que lee `Docs/2. Colección.xlsx`: 1.184 filas × 25 columnas |
-| T1.8 | Validar el esquema contra la colección real: cada una de las 25 columnas tiene destino en `03-MODELO-DATOS.md §2.3` o se descarta explícitamente | Test que carga las 1.184 filas en `:memory:` sin errores de tipo ni de unicidad |
+| T1.7 | Lector XLSX con `calamine` (adelantado desde la Fase 5) | Test que lee `Docs/2. Colección.xlsx`: 1.183 filas × 25 columnas |
+| T1.8 | Validar el esquema contra la colección real: cada una de las 25 columnas tiene destino en `03-MODELO-DATOS.md §2.3` o se descarta explícitamente | Test que carga las 1.183 filas en `:memory:` sin errores de tipo ni de unicidad |
 | T1.9 | Migración `V2__import.sql` (`imports`, `import_errors`) | `cargo test` migración sobre `:memory:` |
 
 > `Docs/` no se sube al repositorio. Los tests que usan `Docs/2. Colección.xlsx` se marcan `#[ignore]` y se ejecutan en local con `cargo test -- --ignored`.
@@ -88,7 +88,7 @@ Cada tarea es atómica y verificable. Una tarea se marca hecha solo con evidenci
 ## Criterios de cierre de la v1
 
 - [ ] Todas las fases con sus verificaciones evidenciadas.
-- [ ] Importada la colección real (1.184 cervezas) sin pérdida de datos.
+- [ ] Importada la colección real (1.183 cervezas) sin pérdida de datos.
 - [ ] Backup y restauración probados de extremo a extremo.
 - [ ] `cargo test`, `cargo clippy -D warnings` y `pnpm test` en verde.
 - [ ] Instalador generado e instalado en Windows 11 limpio.

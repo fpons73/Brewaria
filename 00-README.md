@@ -13,7 +13,7 @@ Aplicación de escritorio para Windows 11 para llevar el catálogo personal de *
 
 ## Problema que resuelve
 
-Hoy la colección vive en una hoja de cálculo (`Docs/2. Colección.xlsx`, 1.184 cervezas × 25 columnas) sin fotos, sin piezas físicas asociadas (etiqueta / chapa / posavasos) y sin búsquedas rápidas. Brewaria convierte esa hoja en una base de datos relacional con imágenes, filtros y estadísticas.
+Hoy la colección vive en una hoja de cálculo (`Docs/2. Colección.xlsx`, 1.183 cervezas × 25 columnas) sin fotos, sin piezas físicas asociadas (etiqueta / chapa / posavasos) y sin búsquedas rápidas. Brewaria convierte esa hoja en una base de datos relacional con imágenes, filtros y estadísticas.
 
 ## Alcance de la v1
 

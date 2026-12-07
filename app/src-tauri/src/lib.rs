@@ -1,6 +1,9 @@
-mod db;
-mod error;
-mod paths;
+pub mod db;
+pub mod error;
+pub mod import;
+pub mod models;
+pub mod paths;
+pub mod repo;
 
 use std::sync::Mutex;
 
@@ -23,7 +26,10 @@ pub fn run() {
             let root = app.path().app_data_dir()?;
             let paths = DataPaths::ensure(&root)?;
             let conn = db::open(&paths.database)?;
-            app.manage(AppState { paths, db: Mutex::new(conn) });
+            app.manage(AppState {
+                paths,
+                db: Mutex::new(conn),
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

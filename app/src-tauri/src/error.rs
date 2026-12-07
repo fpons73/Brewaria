@@ -53,8 +53,12 @@ mod tests {
 
     #[test]
     fn serializes_code_and_message() {
-        let json = serde_json::to_value(AppError::Validation("El nombre es obligatorio".into())).unwrap();
-        assert_eq!(json, serde_json::json!({ "code": "VALIDATION", "message": "El nombre es obligatorio" }));
+        let json =
+            serde_json::to_value(AppError::Validation("El nombre es obligatorio".into())).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "code": "VALIDATION", "message": "El nombre es obligatorio" })
+        );
     }
 
     #[test]
