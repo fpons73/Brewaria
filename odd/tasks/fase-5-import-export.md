@@ -20,7 +20,7 @@ Objective: roadmap Phase 5 (T5.1, T5.3–T5.8). Branch: `main`, one commit per w
 |---|---|---|---|---|
 | P5.1 | S1–S4, S7 backend import (CSV reader, mapping, run/cancel, errors, Colnect) | inline | done | feat(import) |
 | P5.2 | S6 export CSV/XLSX | inline | done | feat(export) |
-| P5.3 | S5 wizard + export UI | inline | pending | |
+| P5.3 | S5 wizard + export UI | inline | done | feat(import-ui) |
 
 ## Log
 
@@ -29,3 +29,4 @@ Objective: roadmap Phase 5 (T5.1, T5.3–T5.8). Branch: `main`, one commit per w
 - L3: External ratings outside 0–5 are dropped on import with a warning (6 rows in the real file).
 - L4: P5.1 done. `cargo test`: 97 passed; ignored real-collection run: 1183 created, 0 failed. Contract change: mapping is an array (one entry per column) inside `options`, plus `defaultKind`, `cancel_import` and `import-progress`; 04 §3.5 updated.
 - L5: P5.2 done. CSV and XLSX round trips re-import with identical beer fields; `cargo test`: 102 passed.
+- L6: P5.3 done. Wizard checked in the browser pane with a mocked backend (file → mapping → result). Added a client rule: item rows need a type column or a default type. `pnpm test`: 29 passed; `tsc -b` clean. Pending for the user: S5 "Flujo completo con el xlsx real" in the real window (backend path proven by the ignored real-collection test: 1183 created).

@@ -63,6 +63,8 @@ pub enum Severity {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportPreview {
+    pub file_name: String,
+    pub file_size: u64,
     pub detected_kind: ImportKind,
     pub encoding: Option<String>,
     pub sheet: Option<String>,
@@ -199,6 +201,11 @@ pub fn preview(path: &Path) -> AppResult<ImportPreview> {
     }
     let suggested_mapping = mapping::suggest_all(&source.sheet.headers);
     Ok(ImportPreview {
+        file_name: path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        file_size: std::fs::metadata(path)?.len(),
         detected_kind: source.kind,
         encoding: source.encoding,
         sheet: source.sheet_name,
@@ -639,6 +646,8 @@ mod tests {
 
         let preview = preview(&path).unwrap();
 
+        assert_eq!(preview.file_name, "coleccion.csv");
+        assert_eq!(preview.file_size, COLLECTION_CSV.len() as u64);
         assert_eq!(preview.detected_kind, ImportKind::ColnectCsv);
         assert_eq!(preview.encoding.as_deref(), Some("UTF-8 (BOM)"));
         assert_eq!(preview.columns.len(), 7);

@@ -1,5 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 
+import type {
+  ExportFormat,
+  ExportResult,
+  ImportOptions,
+  ImportPreview,
+  ImportReport,
+} from "@/lib/import";
 import type { AddPhotosResult, Photo } from "@/lib/photos";
 import type {
   Beer,
@@ -76,4 +83,14 @@ export const api = {
 
   listTrash: () => call<TrashEntry[]>("list_trash"),
   emptyTrash: () => call<PurgeResult>("empty_trash"),
+
+  pickImportFile: () => call<string | null>("pick_import_file"),
+  previewImport: (path: string) => call<ImportPreview>("preview_import", { path }),
+  runImport: (path: string, options: ImportOptions) =>
+    call<ImportReport>("run_import", { path, options }),
+  cancelImport: () => call<void>("cancel_import"),
+  exportImportErrors: (importId: number) =>
+    call<string | null>("export_import_errors", { importId }),
+  exportCatalog: (format: ExportFormat, filter?: BeerFilter) =>
+    call<ExportResult | null>("export_catalog", { format, filter }),
 };

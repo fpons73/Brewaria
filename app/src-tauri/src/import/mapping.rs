@@ -157,7 +157,7 @@ pub fn parse_kind(raw: &str) -> Option<ItemKind> {
             | "crown cap" => ItemKind::Cap,
             "posavasos" | "coasters" | "beer coasters" | "beer coaster" | "beer mats"
             | "beer mat" => ItemKind::Coaster,
-            "vaso" | "vasos" | "copa" | "copas" | "glasses" => ItemKind::Glass,
+            "cristal" | "vaso" | "vasos" | "copa" | "copas" | "glasses" => ItemKind::Glass,
             "otro" | "otros" | "others" => ItemKind::Other,
             _ => return None,
         };
@@ -170,7 +170,7 @@ pub fn kind_label(kind: ItemKind) -> &'static str {
         ItemKind::Label => "Etiqueta",
         ItemKind::Cap => "Chapa",
         ItemKind::Coaster => "Posavasos",
-        ItemKind::Glass => "Vaso",
+        ItemKind::Glass => "Cristal",
         ItemKind::Other => "Otro",
     }
 }
@@ -196,10 +196,10 @@ fn parse_condition(raw: &str) -> Option<Condition> {
 /// Spanish label of a condition, as written by exports.
 pub fn condition_label(condition: Condition) -> &'static str {
     match condition {
-        Condition::Mint => "Perfecta",
+        Condition::Mint => "Nueva",
         Condition::Excellent => "Excelente",
         Condition::Good => "Buena",
-        Condition::Fair => "Regular",
+        Condition::Fair => "Aceptable",
         Condition::Poor => "Mala",
     }
 }

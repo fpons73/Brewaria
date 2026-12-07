@@ -82,6 +82,7 @@ pub fn run() {
             commands::catalog::list_countries,
             commands::catalog::list_breweries,
             commands::catalog::list_families,
+            commands::import::pick_import_file,
             commands::import::preview_import,
             commands::import::run_import,
             commands::import::cancel_import,

@@ -5,6 +5,7 @@ use std::sync::atomic::Ordering;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::AppState;
 use crate::error::{AppError, AppResult};
@@ -24,6 +25,21 @@ async fn blocking<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(job)
         .await
         .map_err(|e| AppError::Io(std::io::Error::other(e.to_string())))?
+}
+
+/// Opens the native file dialog for a CSV or XLSX file. Returns `null` when cancelled.
+#[tauri::command]
+pub async fn pick_import_file(app: AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .set_title("Importar archivo")
+        .add_filter(
+            "CSV o Excel",
+            &["csv", "xlsx", "xlsm", "xls", "ods", "txt", "tsv"],
+        )
+        .blocking_pick_file()
+        .and_then(|f| f.into_path().ok())
+        .map(|p| p.display().to_string())
 }
 
 #[tauri::command]

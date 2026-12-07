@@ -3,6 +3,7 @@ import { createHashRouter } from "react-router";
 import { AppLayout } from "@/components/layout/app-layout";
 import { BeerDetailPage } from "@/features/beers/beer-detail-page";
 import { BeersPage } from "@/features/beers/beers-page";
+import { ImportPage } from "@/features/import/import-page";
 import { ItemDetailPage } from "@/features/items/item-detail-page";
 import { ItemsPage } from "@/features/items/items-page";
 import { TrashPage } from "@/features/trash/trash-page";
@@ -22,7 +23,7 @@ export const router = createHashRouter([
       { path: "items", element: <ItemsPage /> },
       { path: "items/:id", element: <ItemDetailPage /> },
       { path: "gallery", element: <PlaceholderPage title="Galería" phase="Fase 6" /> },
-      { path: "import", element: <PlaceholderPage title="Importar" phase="Fase 5" /> },
+      { path: "import", element: <ImportPage /> },
       { path: "trash", element: <TrashPage /> },
       { path: "settings", element: <PlaceholderPage title="Ajustes" phase="Fase 6" /> },
       { path: "*", element: <PlaceholderPage title="Página no encontrada" phase="—" /> },

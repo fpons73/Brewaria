@@ -22,6 +22,7 @@ import { BeerFilterBar } from "@/features/beers/beer-filter-bar";
 import { filterFromParams, filterToParams, isFiltered } from "@/features/beers/beer-filter-params";
 import { BeerFormSheet } from "@/features/beers/beer-form-sheet";
 import { useBeerList, useDeleteBeer } from "@/features/beers/queries";
+import { ExportMenu } from "@/features/export/export-menu";
 import { formatNumber } from "@/lib/labels";
 import type { Beer, BeerFilter } from "@/lib/types";
 
@@ -153,10 +154,13 @@ export function BeersPage() {
         title="Cervezas"
         description={list.isPending ? "Cargando…" : `${total.toLocaleString("es-ES")} cervezas`}
         actions={
-          <Button onClick={() => setSheet({ open: true })}>
-            <Plus aria-hidden />
-            Nueva cerveza
-          </Button>
+          <>
+            <ExportMenu filter={filter} filtered={isFiltered(filter)} />
+            <Button onClick={() => setSheet({ open: true })}>
+              <Plus aria-hidden />
+              Nueva cerveza
+            </Button>
+          </>
         }
       />
       <BeerFilterBar filter={filter} onChange={setFilter} />

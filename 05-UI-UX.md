@@ -64,9 +64,11 @@ Idioma de la interfaz: **español**. Tema claro/oscuro con `ui.theme` persistido
 - Grid de miniaturas con filtro por tipo y país; clic abre visor con navegación por teclado.
 
 ### 2.6 Asistente de importación (`/import`) — 3 pasos
-1. **Archivo**: arrastrar o seleccionar (`.csv`, `.xlsx`); muestra nombre, tamaño y codificación detectada.
-2. **Mapeo**: tabla de columnas del archivo → campo destino (con selector), previsualización de 5 filas, columnas ignoradas marcadas.
-3. **Resultado**: resumen con contadores y tabla de errores exportable; botón "Ver piezas importadas".
+1. **Archivo**: arrastrar o seleccionar (`.csv`, `.xlsx`); muestra nombre, tamaño, tipo detectado, codificación (CSV) y número de columnas y filas.
+2. **Mapeo**: tabla de columnas del archivo → campo destino (selector agrupado en Cerveza / Pieza; un campo no se puede asignar dos veces), previsualización de 5 filas, columnas ignoradas marcadas. Debajo: modo **Añadir** o **Reemplazar** (pide confirmación: el catálogo actual va a la papelera) y tipo de pieza por defecto. No deja importar sin columna de nombre, ni piezas sin columna de tipo o tipo por defecto. Durante la importación, barra de progreso y botón **Cancelar** (no queda nada importado).
+3. **Resultado**: contadores (leídas, creadas, actualizadas, omitidas, con error), columnas ignoradas y tabla de errores y avisos (filtro "Solo errores", exportable a CSV); botones "Importar otro archivo" y "Ver piezas importadas" (o "Ver cervezas importadas").
+
+Exportar: botón **Exportar** en Cervezas (CSV para Excel o Excel con cervezas y piezas) que respeta el filtro actual y abre el diálogo de guardar.
 
 ### 2.7 Papelera (`/trash`)
 - Lista de cervezas y piezas borradas con fecha de borrado; restaurar o vaciar definitivamente (diálogo con recuento).
