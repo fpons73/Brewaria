@@ -109,9 +109,9 @@ Exportar: botón **Exportar** en Cervezas (CSV para Excel o Excel con cervezas y
 
 | Atajo | Acción |
 |---|---|
-| `Ctrl+K` | Búsqueda global |
+| `Ctrl+K` | Búsqueda global (cervezas y piezas; ↑↓ e Intro) |
 | `Ctrl+N` | Nueva cerveza |
-| `Ctrl+Shift+N` | Nueva pieza |
+| `Ctrl+Shift+N` | Nueva pieza (en la ficha de una cerveza; en otra pantalla lleva a Cervezas y avisa) |
 | `Ctrl+I` | Importar |
 | `Ctrl+B` | Backup ahora |
 | `Esc` | Cerrar panel/diálogo |

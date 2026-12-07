@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beer as BeerIcon, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +44,14 @@ export function BeersPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const [sheet, setSheet] = useState<{ open: boolean; beer?: Beer }>({ open: false });
+  // Ctrl+N lands here with `?new=1` (05-UI-UX §5).
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    setSheet({ open: true });
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
   const [toDelete, setToDelete] = useState<Beer | null>(null);
   const remove = useDeleteBeer();
 
@@ -156,7 +164,7 @@ export function BeersPage() {
         actions={
           <>
             <ExportMenu filter={filter} filtered={isFiltered(filter)} />
-            <Button onClick={() => setSheet({ open: true })}>
+            <Button aria-keyshortcuts="Control+N" onClick={() => setSheet({ open: true })}>
               <Plus aria-hidden />
               Nueva cerveza
             </Button>

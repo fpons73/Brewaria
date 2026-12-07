@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -68,6 +68,13 @@ export function BeerDetailPage() {
   const remove = useDeleteBeer();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  // Ctrl+Shift+N lands here with `?newItem=1` (05-UI-UX §5).
+  useEffect(() => {
+    if (params.get("newItem") !== "1") return;
+    setAdding(true);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (query.isPending) {
