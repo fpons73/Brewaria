@@ -21,6 +21,27 @@ pub enum Cell {
 pub struct Sheet {
     pub headers: Vec<String>,
     pub rows: Vec<Vec<Cell>>,
+    /// Spreadsheet row number (1-based, header included) of each entry of `rows`, for reports.
+    pub row_numbers: Vec<usize>,
+}
+
+/// Names of the worksheets of a workbook.
+pub fn sheet_names(path: &Path) -> AppResult<Vec<String>> {
+    let workbook = open_workbook_auto(path)
+        .map_err(|e| AppError::Import(format!("No se pudo leer {}: {e}", path.display())))?;
+    Ok(workbook.sheet_names().to_vec())
+}
+
+impl Sheet {
+    /// Appends a data row padded or cut to the header width; fully empty rows are dropped.
+    pub fn push_row(&mut self, row_number: usize, mut row: Vec<Cell>) {
+        if row.iter().all(|cell| *cell == Cell::Empty) {
+            return;
+        }
+        row.resize(self.headers.len(), Cell::Empty);
+        self.rows.push(row);
+        self.row_numbers.push(row_number);
+    }
 }
 
 fn to_cell(data: &Data) -> Cell {
@@ -78,6 +99,7 @@ pub fn read_sheet(path: &Path, sheet_name: Option<&str>) -> AppResult<Sheet> {
         .worksheet_range(&name)
         .map_err(|e| open_error(&e))?;
 
+    let first_row = range.start().map_or(0, |(row, _)| row as usize) + 1;
     let mut rows = range
         .rows()
         .map(|row| row.iter().map(to_cell).collect::<Vec<_>>());
@@ -85,17 +107,16 @@ pub fn read_sheet(path: &Path, sheet_name: Option<&str>) -> AppResult<Sheet> {
         .next()
         .map(|row| row.iter().map(header_text).collect())
         .unwrap_or_default();
-    let width = headers.len();
 
-    let rows = rows
-        .filter(|row| row.iter().any(|cell| *cell != Cell::Empty))
-        .map(|mut row| {
-            row.resize(width, Cell::Empty);
-            row
-        })
-        .collect();
-
-    Ok(Sheet { headers, rows })
+    let mut sheet = Sheet {
+        headers,
+        rows: Vec::new(),
+        row_numbers: Vec::new(),
+    };
+    for (offset, row) in rows.enumerate() {
+        sheet.push_row(first_row + 1 + offset, row);
+    }
+    Ok(sheet)
 }
 
 #[cfg(test)]

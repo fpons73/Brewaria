@@ -164,28 +164,53 @@ Las notas fuera de 0–5 (errores de tecleo en el Excel, p. ej. 377 por 3,77) no
 | Comando | Args | Devuelve |
 |---|---|---|
 | `preview_import` | `path` | `ImportPreview` (cabeceras, 5 filas, codificación detectada, mapeo sugerido) |
-| `run_import` | `path`, `mapping`, `mode: 'merge' \| 'replace'` | `ImportReport` |
+| `run_import` | `path`, `options: ImportOptions` | `ImportReport`; emite `import-progress` `{ done, total }` |
+| `cancel_import` | — | `void`: la importación en curso termina con `CANCELLED` y `ROLLBACK` |
 | `list_imports` | — | `Vec<ImportSummary>` |
 
 ```ts
+type ImportKind = 'colnect_csv' | 'colnect_xlsx' | 'collection_xlsx';
+// Clave de campo: de cerveza ('name', 'brewery', 'country', 'abv', 'ratingRt'…)
+// o de pieza ('kind', 'colnectCode', 'itemName', 'year', 'quantity', 'condition',
+// 'estimatedValue', 'paidPrice', 'acquiredOn', 'itemRating', 'sizeMm', 'shape', 'material', 'notes').
+type ImportTarget = string;
+
 type ImportPreview = {
-  detectedKind: 'colnect_csv' | 'colnect_xlsx' | 'collection_xlsx';
-  encoding?: string;
+  detectedKind: ImportKind;      // .csv → colnect_csv; .xlsx con hoja "DB" → collection_xlsx
+  encoding?: string;             // 'UTF-8 (BOM)' | 'UTF-8' | 'Windows-1252' (solo CSV)
+  sheet?: string;
   columns: string[];
-  sampleRows: string[][];
-  suggestedMapping: Record<string, string>;  // columna origen -> campo destino
+  sampleRows: string[][];        // 5 filas
+  rowsTotal: number;
+  suggestedMapping: (ImportTarget | null)[];  // una entrada por columna, en orden
+};
+
+type ImportOptions = {
+  mapping: (ImportTarget | null)[];  // una entrada por columna; null = ignorar
+  mode: 'merge' | 'replace';
+  defaultKind?: ItemKind;            // tipo de pieza para filas sin columna Tipo
 };
 
 type ImportReport = {
   importId: number;
+  detectedKind: ImportKind;
   rowsTotal: number; rowsCreated: number; rowsUpdated: number;
   rowsSkipped: number; rowsFailed: number;
-  errors: { row: number; message: string }[];
+  beersTrashed: number;              // solo en modo replace
+  errors: { row: number; severity: 'error' | 'warning'; message: string }[];
   ignoredColumns: string[];
 };
 ```
 
-Mapeo mínimo para Colnect: `name` (pieza o cerveza) + `colnectCode`. Para `collection_xlsx` el mapeo es fijo según `03-MODELO-DATOS.md §2.3`.
+Reglas:
+
+- El mapeo debe incluir `name` o `itemName` y no repetir un campo; si no, `VALIDATION`.
+- Sin columnas de pieza ni `defaultKind`, cada fila crea una cerveza (la colección real repite nombre y cervecería a propósito).
+- Con columnas de pieza, cada fila es una pieza: si hay una pieza viva con el mismo tipo y `colnectCode`, se actualizan los campos presentes en el archivo (`rowsUpdated`); si no, se busca la cerveza viva por nombre (y cervecería si viene) y se crea la pieza, creando la cerveza si no existe.
+- Código Colnect repetido en el archivo: gana la última fila; las anteriores cuentan como `rowsSkipped` con aviso.
+- `replace` manda antes a la papelera todo el catálogo vivo (recuperable desde la Papelera).
+- Las notas externas fuera de 0–5, la nota propia fuera de 1–5 y los valores no convertibles se descartan con aviso; la fila se importa.
+- Filas sin nombre o que no pasan la validación: error con número de fila real; se omiten y el resto se confirma.
 
 ### 3.6 Backup, exportación y ajustes
 

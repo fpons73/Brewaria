@@ -29,6 +29,8 @@ calamine = { version = "0.40.0", features = ["dates"] }
 sha2 = "0.11.3"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 tauri-plugin-dialog = "2.8.4"
+rust_xlsxwriter = "0.105.0"
+csv = "1.4.0"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -40,5 +42,4 @@ panic = "abort"
 strip = true
 
 [dev-dependencies]
-rust_xlsxwriter = "0.105.0"
 tempfile = "3.27.0"

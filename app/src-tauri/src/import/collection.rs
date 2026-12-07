@@ -16,8 +16,9 @@ pub const SHEET: &str = "DB";
 /// Country names corrected on import (typo → canonical).
 const COUNTRY_ALIASES: &[(&str, &str)] = &[("Inglarerra", "Inglaterra")];
 
-/// Target field of a workbook column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Beer field a column can be mapped to. The serialized key is what the import wizard sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Field {
     Name,
     Fermentation,
@@ -46,8 +47,70 @@ pub enum Field {
     RatingStyle,
 }
 
+impl Field {
+    /// Every field in the column order of the collection workbook (also the export order).
+    pub const ALL: [Field; 25] = [
+        Field::Name,
+        Field::Fermentation,
+        Field::BjcpStyle,
+        Field::Family,
+        Field::StyleOrigin,
+        Field::LabelStyle,
+        Field::Abv,
+        Field::Ibu,
+        Field::Smr,
+        Field::City,
+        Field::Country,
+        Field::Brewery,
+        Field::Collaboration,
+        Field::Format,
+        Field::Volume,
+        Field::Glassware,
+        Field::Price,
+        Field::BestBefore,
+        Field::DrankAt,
+        Field::RatingRt,
+        Field::RatingUt,
+        Field::RatingBa,
+        Field::RatingAvg,
+        Field::RatingMine,
+        Field::RatingStyle,
+    ];
+
+    /// Header used in the collection workbook and in exports.
+    pub fn header(self) -> &'static str {
+        match self {
+            Field::Name => "Nombre",
+            Field::Fermentation => "Fermentación",
+            Field::BjcpStyle => "Estilo BJCP",
+            Field::Family => "Familia",
+            Field::StyleOrigin => "Origen",
+            Field::LabelStyle => "Estilo Etiqueta",
+            Field::Abv => "ABV",
+            Field::Ibu => "IBU",
+            Field::Smr => "SMR",
+            Field::City => "Ciudad",
+            Field::Country => "Pais",
+            Field::Brewery => "Cervecera",
+            Field::Collaboration => "Colaboración",
+            Field::Format => "Formato",
+            Field::Volume => "Volumen",
+            Field::Glassware => "Vajilla",
+            Field::Price => "Precio",
+            Field::BestBefore => "Fecha Preferente",
+            Field::DrankAt => "Fecha Bebido",
+            Field::RatingRt => "Nota RT",
+            Field::RatingUt => "Nota UT",
+            Field::RatingBa => "Nota BA",
+            Field::RatingAvg => "Nota Med.",
+            Field::RatingMine => "Nota Mía",
+            Field::RatingStyle => "Nota Estilo",
+        }
+    }
+}
+
 /// Lowercases and collapses whitespace (headers contain line breaks such as "Nota\nMía").
-fn normalize_header(header: &str) -> String {
+pub(crate) fn normalize_header(header: &str) -> String {
     header
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -55,7 +118,7 @@ fn normalize_header(header: &str) -> String {
         .to_lowercase()
 }
 
-fn field_for(header: &str) -> Option<Field> {
+pub fn field_for(header: &str) -> Option<Field> {
     let field = match normalize_header(header).as_str() {
         "nombre" => Field::Name,
         "fermentación" => Field::Fermentation,
@@ -133,11 +196,11 @@ pub fn split_country(raw: &str) -> (Option<String>, Option<String>) {
     (non_empty(country), region.and_then(non_empty))
 }
 
-fn round2(value: f64) -> f64 {
+pub(crate) fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
 
-fn text(cell: &Cell) -> Option<String> {
+pub(crate) fn text(cell: &Cell) -> Option<String> {
     match cell {
         Cell::Empty => None,
         Cell::Text(s) | Cell::Date(s) => Some(s.clone()),
@@ -148,7 +211,7 @@ fn text(cell: &Cell) -> Option<String> {
 
 /// Number from the cell. Text is parsed leniently ("´4", "5,6") with a warning; text with
 /// letters ("13EBC", a different unit) is rejected rather than guessed.
-fn number(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<f64> {
+pub(crate) fn number(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<f64> {
     match cell {
         Cell::Number(n) => Some(*n),
         Cell::Text(raw) if raw.chars().any(char::is_alphabetic) => {
@@ -181,10 +244,28 @@ fn number(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<f64> 
     }
 }
 
-fn date(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<String> {
+/// `YYYY-MM-DD` or `DD/MM/YYYY` (also with `-` or `.`) typed as text, e.g. in a CSV.
+fn parse_text_date(raw: &str) -> Option<String> {
+    let parts: Vec<&str> = raw.trim().split(['-', '/', '.']).collect();
+    let [a, b, c] = parts.as_slice() else {
+        return None;
+    };
+    let (year, month, day) = if a.len() == 4 {
+        (*a, *b, *c)
+    } else {
+        (*c, *b, *a)
+    };
+    let (year, month, day): (u32, u32, u32) =
+        (year.parse().ok()?, month.parse().ok()?, day.parse().ok()?);
+    ((1800..=2200).contains(&year) && (1..=12).contains(&month) && (1..=31).contains(&day))
+        .then(|| format!("{year:04}-{month:02}-{day:02}"))
+}
+
+pub(crate) fn date(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<String> {
     match cell {
         Cell::Date(value) => Some(value.clone()),
         Cell::Empty => None,
+        Cell::Text(raw) if parse_text_date(raw).is_some() => parse_text_date(raw),
         other => {
             warnings.push(format!(
                 "{column}: \"{}\" no es una fecha, ignorado",
@@ -198,9 +279,10 @@ fn date(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<String>
 fn format(cell: &Cell, warnings: &mut Vec<String>) -> Option<BeerFormat> {
     let raw = text(cell)?;
     match raw.to_lowercase().as_str() {
-        "botella" => Some(BeerFormat::Bottle),
-        "lata" => Some(BeerFormat::Can),
-        "grifo" | "barril" => Some(BeerFormat::Tap),
+        "botella" | "bottle" => Some(BeerFormat::Bottle),
+        "lata" | "can" => Some(BeerFormat::Can),
+        "grifo" | "barril" | "tap" | "draft" | "draught" => Some(BeerFormat::Tap),
+        "otro" | "other" => Some(BeerFormat::Other),
         _ => {
             warnings.push(format!(
                 "Formato: \"{raw}\" no reconocido, guardado como \"otro\""
@@ -210,75 +292,78 @@ fn format(cell: &Cell, warnings: &mut Vec<String>) -> Option<BeerFormat> {
     }
 }
 
-/// Converts one data row. Returns `None` for the name when the row has no name.
-pub fn map_row(map: &ColumnMap, row: &[Cell]) -> MappedRow {
-    let mut input = BeerInput::default();
-    let mut warnings = Vec::new();
+/// External rating (0–5 scale): values outside it are typos in the source and are dropped.
+fn rating(cell: &Cell, column: &str, warnings: &mut Vec<String>) -> Option<f64> {
+    let value = number(cell, column, warnings).map(round2)?;
+    if (0.0..=5.0).contains(&value) {
+        Some(value)
+    } else {
+        warnings.push(format!("{column}: {value} fuera de 0–5, ignorada"));
+        None
+    }
+}
 
-    for (field, cell) in map.fields.iter().zip(row) {
-        let Some(field) = field else { continue };
-        match field {
-            Field::Name => input.name = text(cell).unwrap_or_default(),
-            Field::Fermentation => input.fermentation = text(cell),
-            Field::BjcpStyle => input.bjcp_style = text(cell),
-            Field::Family => input.family = text(cell),
-            Field::StyleOrigin => input.style_origin = text(cell),
-            Field::LabelStyle => input.label_style = text(cell),
-            Field::Abv => {
-                input.abv = match cell {
-                    Cell::Number(fraction) => Some(round2(fraction * 100.0)),
-                    other => number(other, "ABV", &mut warnings).map(round2),
-                };
-                if matches!(input.abv, Some(abv) if !(0.0..=100.0).contains(&abv)) {
-                    warnings.push(format!(
-                        "ABV: {} fuera de rango, ignorado",
-                        input.abv.unwrap_or_default()
-                    ));
-                    input.abv = None;
-                }
-            }
-            Field::Ibu => input.ibu = number(cell, "IBU", &mut warnings),
-            Field::Smr => input.smr = number(cell, "SMR", &mut warnings),
-            Field::City => input.city = text(cell),
-            Field::Country => {
-                if let Some(raw) = text(cell) {
-                    let (country, region) = split_country(&raw);
-                    input.country_name = country;
-                    input.region = region;
-                }
-            }
-            Field::Brewery => input.brewery_name = text(cell).map(|s| s.trim().to_owned()),
-            Field::Collaboration => input.collaboration = text(cell),
-            Field::Format => input.format = format(cell, &mut warnings),
-            Field::Volume => {
-                input.volume_ml = number(cell, "Volumen", &mut warnings).map(|v| v.round() as i64)
-            }
-            Field::Glassware => input.glassware = text(cell),
-            Field::Price => input.price = number(cell, "Precio", &mut warnings),
-            Field::BestBefore => input.best_before = date(cell, "Fecha Preferente", &mut warnings),
-            Field::DrankAt => input.drank_at = date(cell, "Fecha Bebido", &mut warnings),
-            Field::RatingRt => input.rating_rt = number(cell, "Nota RT", &mut warnings).map(round2),
-            Field::RatingUt => input.rating_ut = number(cell, "Nota UT", &mut warnings).map(round2),
-            Field::RatingBa => input.rating_ba = number(cell, "Nota BA", &mut warnings).map(round2),
-            Field::RatingAvg => {
-                input.rating_avg = number(cell, "Nota Med.", &mut warnings).map(round2)
-            }
-            Field::RatingMine => {
-                input.rating_mine = number(cell, "Nota Mía", &mut warnings).map(round2);
-                if matches!(input.rating_mine, Some(r) if !(1.0..=5.0).contains(&r)) {
-                    warnings.push(format!(
-                        "Nota Mía: {} fuera de 1–5, ignorada",
-                        input.rating_mine.unwrap_or_default()
-                    ));
-                    input.rating_mine = None;
-                }
-            }
-            Field::RatingStyle => {
-                input.rating_style = number(cell, "Nota Estilo", &mut warnings).map(round2)
+/// Converts one cell into its beer field.
+pub fn apply_field(input: &mut BeerInput, field: Field, cell: &Cell, warnings: &mut Vec<String>) {
+    let column = field.header();
+    match field {
+        Field::Name => input.name = text(cell).unwrap_or_default(),
+        Field::Fermentation => input.fermentation = text(cell),
+        Field::BjcpStyle => input.bjcp_style = text(cell),
+        Field::Family => input.family = text(cell),
+        Field::StyleOrigin => input.style_origin = text(cell),
+        Field::LabelStyle => input.label_style = text(cell),
+        Field::Abv => {
+            input.abv = match cell {
+                Cell::Number(fraction) => Some(round2(fraction * 100.0)),
+                other => number(other, column, warnings).map(round2),
+            };
+            if matches!(input.abv, Some(abv) if !(0.0..=100.0).contains(&abv)) {
+                warnings.push(format!(
+                    "ABV: {} fuera de rango, ignorado",
+                    input.abv.unwrap_or_default()
+                ));
+                input.abv = None;
             }
         }
+        Field::Ibu => input.ibu = number(cell, column, warnings),
+        Field::Smr => input.smr = number(cell, column, warnings),
+        Field::City => input.city = text(cell),
+        Field::Country => {
+            if let Some(raw) = text(cell) {
+                let (country, region) = split_country(&raw);
+                input.country_name = country;
+                input.region = region;
+            }
+        }
+        Field::Brewery => input.brewery_name = text(cell).map(|s| s.trim().to_owned()),
+        Field::Collaboration => input.collaboration = text(cell),
+        Field::Format => input.format = format(cell, warnings),
+        Field::Volume => input.volume_ml = number(cell, column, warnings).map(|v| v.round() as i64),
+        Field::Glassware => input.glassware = text(cell),
+        Field::Price => input.price = number(cell, column, warnings),
+        Field::BestBefore => input.best_before = date(cell, column, warnings),
+        Field::DrankAt => input.drank_at = date(cell, column, warnings),
+        Field::RatingRt => input.rating_rt = rating(cell, column, warnings),
+        Field::RatingUt => input.rating_ut = rating(cell, column, warnings),
+        Field::RatingBa => input.rating_ba = rating(cell, column, warnings),
+        Field::RatingAvg => input.rating_avg = rating(cell, column, warnings),
+        Field::RatingMine => {
+            input.rating_mine = number(cell, column, warnings).map(round2);
+            if matches!(input.rating_mine, Some(r) if !(1.0..=5.0).contains(&r)) {
+                warnings.push(format!(
+                    "Nota Mía: {} fuera de 1–5, ignorada",
+                    input.rating_mine.unwrap_or_default()
+                ));
+                input.rating_mine = None;
+            }
+        }
+        Field::RatingStyle => input.rating_style = rating(cell, column, warnings),
     }
+}
 
+/// Warnings for missing catalog fields; the row is still imported (imports skip H1).
+pub fn missing_field_warnings(input: &BeerInput, warnings: &mut Vec<String>) {
     if input.brewery_name.is_none() {
         warnings.push("Sin cervecería".into());
     } else if input.country_name.is_none() {
@@ -287,7 +372,18 @@ pub fn map_row(map: &ColumnMap, row: &[Cell]) -> MappedRow {
     if input.format.is_none() {
         warnings.push("Sin formato".into());
     }
+}
 
+/// Converts one data row of the collection workbook.
+pub fn map_row(map: &ColumnMap, row: &[Cell]) -> MappedRow {
+    let mut input = BeerInput::default();
+    let mut warnings = Vec::new();
+    for (field, cell) in map.fields.iter().zip(row) {
+        if let Some(field) = field {
+            apply_field(&mut input, *field, cell, &mut warnings);
+        }
+    }
+    missing_field_warnings(&input, &mut warnings);
     MappedRow { input, warnings }
 }
 

@@ -7,6 +7,7 @@ pub mod paths;
 pub mod repo;
 pub mod services;
 
+use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
 
 use rusqlite::Connection;
@@ -19,6 +20,8 @@ use crate::paths::DataPaths;
 pub struct AppState {
     pub paths: DataPaths,
     pub db: Mutex<Connection>,
+    /// Set by `cancel_import`; checked by the running import between rows.
+    pub import_cancel: AtomicBool,
 }
 
 impl AppState {
@@ -59,6 +62,7 @@ pub fn run() {
             app.manage(AppState {
                 paths,
                 db: Mutex::new(conn),
+                import_cancel: AtomicBool::new(false),
             });
             Ok(())
         })
@@ -78,6 +82,10 @@ pub fn run() {
             commands::catalog::list_countries,
             commands::catalog::list_breweries,
             commands::catalog::list_families,
+            commands::import::preview_import,
+            commands::import::run_import,
+            commands::import::cancel_import,
+            commands::import::list_imports,
             commands::stats::get_stats,
             commands::trash::list_trash,
             commands::trash::empty_trash,

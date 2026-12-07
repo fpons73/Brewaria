@@ -1,6 +1,8 @@
-//! File import: readers and mappers. The transactional `run_import` command arrives in phase 5.
+//! File import: readers and mappers. The transactional run lives in `services::import`.
 
 pub mod collection;
+pub mod csv;
+pub mod mapping;
 pub mod xlsx;
 
 /// Validation of the schema against the user's real collection (T1.7, T1.8).
@@ -94,5 +96,42 @@ mod real_collection {
             count(&conn, "SELECT COUNT(*) FROM countries"),
             count(&conn, "SELECT COUNT(*) FROM breweries")
         );
+    }
+
+    #[test]
+    #[ignore = "needs Docs/2. Colección.xlsx, which is kept out of the repository"]
+    fn run_import_loads_the_whole_collection() {
+        use std::sync::atomic::AtomicBool;
+
+        use crate::services::import::{self, ImportKind, ImportMode, ImportOptions};
+
+        let preview = import::preview(&workbook()).unwrap();
+        assert_eq!(preview.detected_kind, ImportKind::CollectionXlsx);
+        assert_eq!(preview.columns.len(), 25);
+        assert_eq!(preview.sample_rows.len(), 5);
+        assert!(preview.suggested_mapping.iter().all(Option::is_some));
+
+        let mut conn = open_in_memory().unwrap();
+        let tx = conn.transaction().unwrap();
+        let report = import::run(
+            &tx,
+            &workbook(),
+            &ImportOptions {
+                mapping: preview.suggested_mapping,
+                mode: ImportMode::Merge,
+                default_kind: None,
+            },
+            &AtomicBool::new(false),
+            &mut |_, _| {},
+        )
+        .unwrap();
+        tx.commit().unwrap();
+
+        assert_eq!(
+            (report.rows_total, report.rows_created, report.rows_failed),
+            (1183, 1183, 0)
+        );
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM beers"), 1183);
+        assert!(report.ignored_columns.is_empty());
     }
 }
