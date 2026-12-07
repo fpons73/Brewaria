@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { CountryBadge } from "@/components/common/country-badge";
 import { DataTable, type Column } from "@/components/common/data-table";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Thumb } from "@/components/common/thumb";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,9 @@ export function BeersPage() {
   ];
 
   let body;
-  if (list.isPending) {
+  if (list.isError && rows.length === 0) {
+    body = <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+  } else if (list.isPending) {
     body = (
       <div className="flex flex-col gap-2" aria-busy="true" aria-label="Cargando cervezas">
         {Array.from({ length: 8 }, (_, i) => (

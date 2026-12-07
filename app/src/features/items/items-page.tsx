@@ -5,6 +5,7 @@ import { Search, Tags } from "lucide-react";
 import { CountryBadge } from "@/components/common/country-badge";
 import { DataTable, type Column } from "@/components/common/data-table";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { FilterSelect } from "@/components/common/filter-select";
 import { ItemKindIcon } from "@/components/common/item-kind-icon";
 import { Thumb } from "@/components/common/thumb";
@@ -87,7 +88,9 @@ export function ItemsPage() {
           onChange={(v) => setFilter((f) => ({ ...f, hasPhotos: v === undefined ? undefined : v === "with" }))}
         />
       </div>
-      {list.isPending ? (
+      {list.isError && rows.length === 0 ? (
+        <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+      ) : list.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">
           {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-12 w-full" />)}
         </div>
