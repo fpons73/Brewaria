@@ -174,6 +174,8 @@ pub struct BeerDto {
     pub rating_style: Option<f64>,
     pub notes: Option<String>,
     pub item_count: i64,
+    /// Thumbnail of the first photo of the first live item (relative to the data root).
+    pub cover_thumb: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -199,8 +201,82 @@ pub struct BeerFilter {
     pub family: Option<String>,
     pub format: Option<BeerFormat>,
     pub kind: Option<ItemKind>,
+    /// `true`: only beers with live items; `false`: only beers without items.
+    pub has_items: Option<bool>,
+    pub has_photos: Option<bool>,
     #[serde(default)]
     pub include_deleted: bool,
+}
+
+/// A beer with its live items (04-API-Y-FLUJOS §3.1, `get_beer`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BeerDetail {
+    #[serde(flatten)]
+    pub beer: BeerDto,
+    pub items: Vec<ItemDto>,
+}
+
+/// Item list filter (04-API-Y-FLUJOS §3.2).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemFilter {
+    pub text: Option<String>,
+    pub beer_id: Option<i64>,
+    pub kind: Option<ItemKind>,
+    pub country_id: Option<i64>,
+    pub condition: Option<Condition>,
+    pub has_photos: Option<bool>,
+}
+
+/// An item with its photos (04-API-Y-FLUJOS §3.2, `get_item`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemDetail {
+    #[serde(flatten)]
+    pub item: ItemDto,
+    pub photos: Vec<PhotoDto>,
+}
+
+/// Result of `create_item`: the item, and whether it was merged into an existing one (H2).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateItemResult {
+    pub item: ItemDetail,
+    pub merged: bool,
+}
+
+/// Kind of a row in the trash.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TrashKind {
+    Beer,
+    Item,
+}
+
+/// A soft-deleted beer, or an item deleted on its own (its beer is alive).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashEntry {
+    pub kind: TrashKind,
+    pub id: i64,
+    pub title: String,
+    /// Beer name for an item; brewery for a beer.
+    pub subtitle: Option<String>,
+    pub item_kind: Option<ItemKind>,
+    /// Items deleted together with a beer.
+    pub item_count: i64,
+    pub deleted_at: String,
+}
+
+/// Counters of `empty_trash`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurgeResult {
+    pub beers: i64,
+    pub items: i64,
+    pub photos: i64,
+    pub files_removed: i64,
 }
 
 /// Fields of an item (04-API-Y-FLUJOS §3.2).
@@ -264,6 +340,12 @@ pub struct ItemDto {
     pub shape: Option<String>,
     pub material: Option<String>,
     pub notes: Option<String>,
+    pub beer_name: String,
+    pub country: Option<String>,
+    pub country_iso2: Option<String>,
+    pub photo_count: i64,
+    /// Thumbnail of the cover photo (relative to the data root).
+    pub cover_thumb: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -333,6 +415,11 @@ mod tests {
             shape: None,
             material: None,
             notes: None,
+            beer_name: "Mahou".into(),
+            country: Some("España".into()),
+            country_iso2: Some("es".into()),
+            photo_count: 0,
+            cover_thumb: None,
             created_at: "2026-12-07T10:00:00.000Z".into(),
             updated_at: "2026-12-07T10:00:00.000Z".into(),
             deleted_at: None,
@@ -341,6 +428,7 @@ mod tests {
         let value = serde_json::to_value(&dto).unwrap();
 
         assert_eq!(value["beerId"], 42);
+        assert_eq!(value["countryIso2"], "es");
         assert_eq!(value["kind"], "cap");
         assert_eq!(value["colnectCode"], "DE-CER-012345");
         assert_eq!(value["condition"], "excellent");

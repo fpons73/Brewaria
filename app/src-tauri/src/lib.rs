@@ -41,6 +41,7 @@ pub fn run() {
             let root = app.path().app_data_dir()?;
             let paths = DataPaths::ensure(&root)?;
             let conn = db::open(&paths.database)?;
+            repo::countries::backfill_flag_codes(&conn)?;
             app.manage(AppState {
                 paths,
                 db: Mutex::new(conn),
@@ -48,6 +49,23 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::beers::list_beers,
+            commands::beers::get_beer,
+            commands::beers::create_beer,
+            commands::beers::update_beer,
+            commands::beers::delete_beer,
+            commands::beers::restore_beer,
+            commands::items::list_items,
+            commands::items::get_item,
+            commands::items::create_item,
+            commands::items::update_item,
+            commands::items::delete_item,
+            commands::items::restore_item,
+            commands::catalog::list_countries,
+            commands::catalog::list_breweries,
+            commands::catalog::list_families,
+            commands::trash::list_trash,
+            commands::trash::empty_trash,
             commands::photos::list_photos,
             commands::photos::add_photo_from_path,
             commands::photos::pick_and_add_photos,

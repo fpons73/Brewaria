@@ -1,4 +1,5 @@
 use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
 use crate::repo::clean;
@@ -53,6 +54,60 @@ pub fn upsert(conn: &Connection, brewery: &BreweryRef<'_>) -> AppResult<i64> {
             Ok(conn.last_insert_rowid())
         }
     }
+}
+
+/// Overwrites the region and city of a brewery (blank values clear them).
+pub fn set_location(
+    conn: &Connection,
+    id: i64,
+    region: Option<&str>,
+    city: Option<&str>,
+) -> AppResult<()> {
+    conn.execute(
+        "UPDATE breweries SET region = ?2, city = ?3,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ?1 AND (region IS NOT ?2 OR city IS NOT ?3)",
+        params![id, clean(region), clean(city)],
+    )?;
+    Ok(())
+}
+
+/// A brewery for filters and autocompletion.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BreweryDto {
+    pub id: i64,
+    pub name: String,
+    pub country_id: Option<i64>,
+    pub country: Option<String>,
+    pub region: Option<String>,
+    pub city: Option<String>,
+    pub beer_count: i64,
+}
+
+/// Breweries ordered by name, optionally of one country, with their live beer count.
+pub fn list(conn: &Connection, country_id: Option<i64>) -> AppResult<Vec<BreweryDto>> {
+    let mut stmt = conn.prepare(
+        "SELECT br.id, br.name, br.country_id, c.name, br.region, br.city,
+                (SELECT COUNT(*) FROM beers b WHERE b.brewery_id = br.id AND b.deleted_at IS NULL)
+           FROM breweries br LEFT JOIN countries c ON c.id = br.country_id
+          WHERE ?1 IS NULL OR br.country_id = ?1
+          ORDER BY br.name COLLATE NOCASE",
+    )?;
+    let rows = stmt
+        .query_map([country_id], |row| {
+            Ok(BreweryDto {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                country_id: row.get(2)?,
+                country: row.get(3)?,
+                region: row.get(4)?,
+                city: row.get(5)?,
+                beer_count: row.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
 }
 
 #[cfg(test)]
@@ -196,5 +251,48 @@ mod tests {
             })
             .unwrap();
         assert_eq!(region, "Galicia");
+    }
+
+    #[test]
+    fn list_filters_by_country_and_counts_live_beers() {
+        let conn = open_in_memory().unwrap();
+        let spain = crate::repo::countries::upsert(&conn, "España").unwrap();
+        let belgium = crate::repo::countries::upsert(&conn, "Bélgica").unwrap();
+        let mahou = upsert(
+            &conn,
+            &BreweryRef {
+                name: "Mahou",
+                country_id: Some(spain),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        upsert(
+            &conn,
+            &BreweryRef {
+                name: "Duvel",
+                country_id: Some(belgium),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO beers (name, brewery_id) VALUES ('Clásica', ?1), ('Borrada', ?1)",
+            [mahou],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE beers SET deleted_at = '2026-01-01T00:00:00Z' WHERE name = 'Borrada'",
+            [],
+        )
+        .unwrap();
+
+        let all = list(&conn, None).unwrap();
+        assert_eq!(all.len(), 2);
+        let spanish = list(&conn, Some(spain)).unwrap();
+        assert_eq!(spanish.len(), 1);
+        assert_eq!(spanish[0].name, "Mahou");
+        assert_eq!(spanish[0].country.as_deref(), Some("España"));
+        assert_eq!(spanish[0].beer_count, 1);
     }
 }

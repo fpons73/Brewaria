@@ -12,6 +12,8 @@ SELECT b.id, b.name, b.brewery_id, br.name, br.country_id, c.name, c.iso2, br.re
        b.abv, b.ibu, b.smr, b.format, b.volume_ml, b.glassware, b.price, b.best_before, b.drank_at,
        b.rating_rt, b.rating_ut, b.rating_ba, b.rating_avg, b.rating_mine, b.rating_style, b.notes,
        (SELECT COUNT(*) FROM items i WHERE i.beer_id = b.id AND i.deleted_at IS NULL),
+       (SELECT COALESCE(p.thumb_path, p.rel_path) FROM photos p JOIN items i ON i.id = p.item_id
+         WHERE i.beer_id = b.id AND i.deleted_at IS NULL ORDER BY i.id, p.sort_order, p.id LIMIT 1),
        b.created_at, b.updated_at, b.deleted_at
   FROM beers b
   LEFT JOIN breweries br ON br.id = b.brewery_id
@@ -52,9 +54,10 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<BeerDto> {
         rating_style: row.get(29)?,
         notes: row.get(30)?,
         item_count: row.get(31)?,
-        created_at: row.get(32)?,
-        updated_at: row.get(33)?,
-        deleted_at: row.get(34)?,
+        cover_thumb: row.get(32)?,
+        created_at: row.get(33)?,
+        updated_at: row.get(34)?,
+        deleted_at: row.get(35)?,
     })
 }
 
@@ -71,6 +74,21 @@ fn validate(input: &BeerInput) -> AppResult<()> {
         return Err(AppError::Validation(
             "La nota personal debe estar entre 1 y 5".into(),
         ));
+    }
+    Ok(())
+}
+
+/// Fields the catalog screens require on top of [`validate`] (H1, T3.4). Imports skip this
+/// check because the real collection has rows without brewery, country or format.
+pub fn require_catalog_fields(input: &BeerInput) -> AppResult<()> {
+    if clean(input.brewery_name.as_deref()).is_none() {
+        return Err(AppError::Validation("La cervecería es obligatoria".into()));
+    }
+    if clean(input.country_name.as_deref()).is_none() {
+        return Err(AppError::Validation("El país es obligatorio".into()));
+    }
+    if input.format.is_none() {
+        return Err(AppError::Validation("El formato es obligatorio".into()));
     }
     Ok(())
 }
@@ -145,9 +163,19 @@ pub fn get(conn: &Connection, id: i64) -> AppResult<Option<BeerDto>> {
 }
 
 /// Replaces every editable field of a beer.
+///
+/// Region and city belong to the brewery: editing them here overwrites the brewery's values.
 pub fn update(conn: &Connection, id: i64, input: &BeerInput) -> AppResult<()> {
     validate(input)?;
     let brewery_id = resolve_brewery(conn, input)?;
+    if let Some(brewery_id) = brewery_id {
+        breweries::set_location(
+            conn,
+            brewery_id,
+            input.region.as_deref(),
+            input.city.as_deref(),
+        )?;
+    }
     let changed = conn.execute(
         "UPDATE beers SET
             name = ?2, brewery_id = ?3, collaboration = ?4, fermentation = ?5, bjcp_style = ?6,
@@ -287,6 +315,25 @@ pub fn list(
         conditions.push("EXISTS (SELECT 1 FROM items i WHERE i.beer_id = b.id AND i.kind = ? AND i.deleted_at IS NULL)");
         args.push(Box::new(kind.as_str()));
     }
+    match filter.has_items {
+        Some(true) => conditions
+            .push("EXISTS (SELECT 1 FROM items i WHERE i.beer_id = b.id AND i.deleted_at IS NULL)"),
+        Some(false) => conditions.push(
+            "NOT EXISTS (SELECT 1 FROM items i WHERE i.beer_id = b.id AND i.deleted_at IS NULL)",
+        ),
+        None => {}
+    }
+    match filter.has_photos {
+        Some(true) => conditions.push(
+            "EXISTS (SELECT 1 FROM photos p JOIN items i ON i.id = p.item_id
+                      WHERE i.beer_id = b.id AND i.deleted_at IS NULL)",
+        ),
+        Some(false) => conditions.push(
+            "NOT EXISTS (SELECT 1 FROM photos p JOIN items i ON i.id = p.item_id
+                          WHERE i.beer_id = b.id AND i.deleted_at IS NULL)",
+        ),
+        None => {}
+    }
 
     let where_clause = if conditions.is_empty() {
         String::new()
@@ -320,6 +367,18 @@ pub fn list(
         page,
         page_size,
     })
+}
+
+/// Distinct style families of live beers, for the family filter.
+pub fn families(conn: &Connection) -> AppResult<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT family FROM beers
+          WHERE family IS NOT NULL AND deleted_at IS NULL ORDER BY family COLLATE NOCASE",
+    )?;
+    let rows = stmt
+        .query_map([], |row| row.get(0))?
+        .collect::<Result<Vec<String>, _>>()?;
+    Ok(rows)
 }
 
 #[cfg(test)]
@@ -671,6 +730,129 @@ mod tests {
         .unwrap();
 
         assert_eq!(names(&page), vec!["Heineken"]);
+    }
+
+    #[test]
+    fn require_catalog_fields_needs_brewery_country_and_format() {
+        let complete = beer("Mahou", "Mahou", "España");
+        assert!(require_catalog_fields(&complete).is_ok());
+        for missing in [
+            BeerInput {
+                brewery_name: Some("  ".into()),
+                ..complete.clone()
+            },
+            BeerInput {
+                country_name: None,
+                ..complete.clone()
+            },
+            BeerInput {
+                format: None,
+                ..complete.clone()
+            },
+        ] {
+            assert_eq!(
+                require_catalog_fields(&missing).unwrap_err().code(),
+                "VALIDATION"
+            );
+        }
+    }
+
+    #[test]
+    fn update_overwrites_brewery_region_and_city() {
+        let conn = open_in_memory().unwrap();
+        let id = create(
+            &conn,
+            &BeerInput {
+                region: Some("Madrid".into()),
+                city: Some("Alcalá".into()),
+                ..beer("Mahou", "Mahou", "España")
+            },
+        )
+        .unwrap();
+
+        update(
+            &conn,
+            id,
+            &BeerInput {
+                region: Some("Castilla-La Mancha".into()),
+                city: None,
+                ..beer("Mahou", "Mahou", "España")
+            },
+        )
+        .unwrap();
+
+        let dto = get(&conn, id).unwrap().unwrap();
+        assert_eq!(dto.region.as_deref(), Some("Castilla-La Mancha"));
+        assert_eq!(dto.city, None);
+    }
+
+    #[test]
+    fn list_filters_by_items_and_photos_and_lists_families() {
+        let conn = open_in_memory().unwrap();
+        let with_item = create(
+            &conn,
+            &BeerInput {
+                family: Some("Lager".into()),
+                ..beer("Con pieza", "A", "España")
+            },
+        )
+        .unwrap();
+        create(
+            &conn,
+            &BeerInput {
+                family: Some("Ale".into()),
+                ..beer("Sin pieza", "B", "España")
+            },
+        )
+        .unwrap();
+        let item = items::create(&conn, with_item, &ItemInput::new(ItemKind::Label), false)
+            .unwrap()
+            .id;
+
+        let only = |filter: BeerFilter| {
+            names(&list(&conn, &filter, 1, 50).unwrap())
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            only(BeerFilter {
+                has_items: Some(true),
+                ..Default::default()
+            }),
+            ["Con pieza"]
+        );
+        assert_eq!(
+            only(BeerFilter {
+                has_items: Some(false),
+                ..Default::default()
+            }),
+            ["Sin pieza"]
+        );
+        assert!(
+            only(BeerFilter {
+                has_photos: Some(true),
+                ..Default::default()
+            })
+            .is_empty()
+        );
+
+        conn.execute(
+            "INSERT INTO photos (item_id, sha256, rel_path, thumb_path, sort_order)
+             VALUES (?1, 'ab', 'ab/ab.jpg', 'ab/ab.thumb.jpg', 0)",
+            [item],
+        )
+        .unwrap();
+        assert_eq!(
+            only(BeerFilter {
+                has_photos: Some(true),
+                ..Default::default()
+            }),
+            ["Con pieza"]
+        );
+        let dto = get(&conn, with_item).unwrap().unwrap();
+        assert_eq!(dto.cover_thumb.as_deref(), Some("ab/ab.thumb.jpg"));
+        assert_eq!(families(&conn).unwrap(), ["Ale", "Lager"]);
     }
 
     #[test]

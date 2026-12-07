@@ -4,6 +4,7 @@
 pub mod beers;
 pub mod breweries;
 pub mod countries;
+pub mod country_codes;
 pub mod items;
 
 /// Trims a text value and turns blank strings into `None`.
