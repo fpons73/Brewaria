@@ -160,15 +160,11 @@ erDiagram
 
 ## 3. Vistas
 
-```sql
-CREATE VIEW v_collection_stats AS
-SELECT
-  (SELECT COUNT(*) FROM beers WHERE deleted_at IS NULL)      AS beers,
-  (SELECT COUNT(*) FROM items WHERE deleted_at IS NULL)      AS items,
-  (SELECT COUNT(*) FROM photos)                              AS photos,
-  (SELECT COUNT(*) FROM breweries)                           AS breweries,
-  (SELECT COUNT(*) FROM countries)                           AS countries;
-```
+`V4__views.sql` define tres vistas que solo ven filas vivas:
+
+- `v_live_beers`: cervezas no borradas con `brewery_name`, `country_id`, `country_name` y `country_iso2`.
+- `v_live_items`: piezas no borradas de cervezas vivas, con el `country_id` de su cerveza.
+- `v_collection_stats`: una fila con `beers`, `items`, `units` (suma de cantidades), `photos` (de piezas vivas), `breweries` y `countries` (con alguna cerveza viva) y `beers_without_items`.
 
 ## 4. Payload de ejemplo
 

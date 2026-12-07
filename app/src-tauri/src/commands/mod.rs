@@ -5,4 +5,5 @@ pub mod beers;
 pub mod catalog;
 pub mod items;
 pub mod photos;
+pub mod stats;
 pub mod trash;

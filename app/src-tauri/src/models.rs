@@ -368,6 +368,92 @@ pub struct PhotoDto {
     pub created_at: String,
 }
 
+/// Collection totals (H5). Breweries and countries count only those with live beers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsTotals {
+    pub beers: i64,
+    pub items: i64,
+    /// Sum of item quantities (an item can hold several copies).
+    pub units: i64,
+    pub photos: i64,
+    pub breweries: i64,
+    pub countries: i64,
+    /// Beers without any item: "pendiente de pieza" (PRD edge case 7).
+    pub beers_without_items: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KindCount {
+    pub kind: ItemKind,
+    pub count: i64,
+    pub units: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CountryCount {
+    pub country_id: Option<i64>,
+    /// `None` groups beers without country.
+    pub country: Option<String>,
+    pub iso2: Option<String>,
+    pub beers: i64,
+    pub items: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FamilyCount {
+    /// `None` groups beers without family.
+    pub family: Option<String>,
+    pub count: i64,
+}
+
+/// Average of one rating source over the values within 0–5.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RatingAverage {
+    /// `mine`, `rt`, `ut`, `ba`, `avg` or `style`.
+    pub source: String,
+    pub average: Option<f64>,
+    pub count: i64,
+    /// Values outside 0–5 left out of the average (data entry errors).
+    pub out_of_range: i64,
+}
+
+/// Personal ratings grouped in half-point buckets: `bucket` 3.5 holds 3.5 ≤ x < 4.0.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RatingBucket {
+    pub bucket: f64,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DateRange {
+    pub from: String,
+    pub to: String,
+    pub count: i64,
+}
+
+/// Collection statistics (04-API-Y-FLUJOS §3.4).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsDto {
+    pub totals: StatsTotals,
+    pub by_kind: Vec<KindCount>,
+    pub by_country: Vec<CountryCount>,
+    pub by_style_family: Vec<FamilyCount>,
+    pub ratings: Vec<RatingAverage>,
+    pub mine_distribution: Vec<RatingBucket>,
+    /// Range of `items.acquired_on`.
+    pub acquired_range: Option<DateRange>,
+    /// Range of `beers.drank_at` (tasting dates).
+    pub drank_range: Option<DateRange>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

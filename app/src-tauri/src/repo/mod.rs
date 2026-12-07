@@ -6,6 +6,7 @@ pub mod breweries;
 pub mod countries;
 pub mod country_codes;
 pub mod items;
+pub mod stats;
 
 /// Trims a text value and turns blank strings into `None`.
 pub(crate) fn clean(value: Option<&str>) -> Option<String> {

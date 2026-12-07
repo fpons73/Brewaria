@@ -78,6 +78,7 @@ pub fn run() {
             commands::catalog::list_countries,
             commands::catalog::list_breweries,
             commands::catalog::list_families,
+            commands::stats::get_stats,
             commands::trash::list_trash,
             commands::trash::empty_trash,
             commands::photos::list_photos,

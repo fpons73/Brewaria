@@ -137,18 +137,27 @@ Reglas:
 
 | Comando | Args | Devuelve |
 |---|---|---|
-| `get_stats` | `filter?: StatsFilter` | `StatsDto` |
+| `get_stats` | — | `StatsDto` |
 
 ```ts
+type DateRange = { from: string; to: string; count: number };
 type StatsDto = {
-  totals: { beers: number; items: number; photos: number; breweries: number; countries: number };
-  byKind: { kind: ItemKind; count: number }[];
-  byCountry: { country: string; iso2?: string; beers: number; items: number }[];
-  byStyleFamily: { family: string; count: number }[];
-  ratings: { mine: number; rt: number; ut: number; ba: number; avg: number };
-  acquiredRange?: { from: string; to: string };
+  // Solo filas vivas. Cervecerías y países: los que tienen alguna cerveza viva.
+  totals: { beers: number; items: number; units: number; photos: number; breweries: number;
+            countries: number; beersWithoutItems: number };          // units = suma de cantidades
+  byKind: { kind: ItemKind; count: number; units: number }[];         // los 5 tipos, en orden fijo
+  byCountry: { countryId: number | null; country: string | null; iso2: string | null;
+               beers: number; items: number }[];                      // de más a menos; sin país al final
+  byStyleFamily: { family: string | null; count: number }[];          // sin familia al final
+  ratings: { source: 'mine' | 'rt' | 'ut' | 'ba' | 'avg' | 'style'; average: number | null;
+             count: number; outOfRange: number }[];                   // media sobre valores 0–5
+  mineDistribution: { bucket: number; count: number }[];              // tramos de 0,5 de 1 a 5
+  acquiredRange: DateRange | null;                                    // items.acquired_on
+  drankRange: DateRange | null;                                       // beers.drank_at
 };
 ```
+
+Las notas fuera de 0–5 (errores de tecleo en el Excel, p. ej. 377 por 3,77) no entran en la media y se cuentan en `outOfRange`.
 
 ### 3.5 Importación
 
