@@ -1,0 +1,219 @@
+# 04 — API interna y flujos
+
+Brewaria no expone HTTP. El contrato es el **IPC de Tauri**: comandos Rust invocados desde React con `invoke(name, args)`. Todos los DTO usan `camelCase` en JSON (`#[serde(rename_all = "camelCase")]`).
+
+## 1. Convenciones
+
+- Respuesta: el DTO directamente o `{ "ok": true, "data": ... }` cuando hay metadatos.
+- Error: `AppError` serializado como `{ "code": "VALIDATION", "message": "...", "details": {...} }`.
+- Fechas: `YYYY-MM-DD`; timestamps ISO-8601 UTC.
+- Paginación: `{ page: 1, pageSize: 100 }` → `{ items, total, page, pageSize }`.
+
+## 2. Códigos de error
+
+| `code` | HTTP-equivalente | Cuándo |
+|---|---|---|
+| `VALIDATION` | 400 | Campo obligatorio vacío, tipo inválido, rango fuera de límites |
+| `NOT_FOUND` | 404 | Id inexistente o borrado |
+| `CONFLICT` | 409 | Unicidad violada (cervecería duplicada, código Colnect repetido) |
+| `IO` | 500 | Error de disco, permisos, path inválido |
+| `DB` | 500 | Error SQLite (bloqueo, corrupción) |
+| `IMPORT` | 422 | Archivo ilegible, codificación desconocida, mapeo incompleto |
+| `CANCELLED` | 499 | Operación cancelada por el usuario |
+
+## 3. Comandos
+
+### 3.1 Cervezas
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `list_beers` | `filter: BeerFilter`, `page`, `pageSize` | `Paged<BeerListItem>` |
+| `get_beer` | `id: i64` | `BeerDetail` (con `items` y `photos`) |
+| `create_beer` | `input: BeerInput` | `BeerDetail` |
+| `update_beer` | `id`, `input: BeerInput` | `BeerDetail` |
+| `delete_beer` | `id` | `void` (borrado lógico en cascada) |
+| `restore_beer` | `id` | `void` |
+
+```ts
+type BeerFilter = {
+  text?: string;          // FTS5 sobre nombre, cervecería, país, código Colnect
+  countryId?: number;
+  breweryId?: number;
+  family?: string;
+  format?: string;
+  kind?: ItemKind;        // solo cervezas con piezas de ese tipo
+  hasPhotos?: boolean;
+  includeDeleted?: boolean;
+};
+
+type BeerInput = {
+  name: string;                 // requerido
+  breweryName: string;          // requerido (se hace upsert)
+  countryName: string;          // requerido (se hace upsert)
+  city?: string;
+  fermentation?: string;
+  bjcpStyle?: string;
+  family?: string;
+  styleOrigin?: string;
+  labelStyle?: string;
+  abv?: number;                 // porcentaje 0–100
+  ibu?: number;
+  smr?: number;
+  format?: 'bottle' | 'can' | 'tap' | 'other';
+  volumeMl?: number;
+  glassware?: string;
+  price?: number;
+  bestBefore?: string;
+  drankAt?: string;
+  ratingRt?: number; ratingUt?: number; ratingBa?: number;
+  ratingAvg?: number; ratingMine?: number; ratingStyle?: number;
+  notes?: string;
+};
+```
+
+### 3.2 Piezas
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `list_items` | `filter: ItemFilter`, `page`, `pageSize` | `Paged<ItemListItem>` |
+| `get_item` | `id` | `ItemDetail` |
+| `create_item` | `beerId`, `input: ItemInput` | `ItemDetail` |
+| `update_item` | `id`, `input: ItemInput` | `ItemDetail` |
+| `delete_item` | `id` | `void` |
+| `restore_item` | `id` | `void` |
+
+```ts
+type ItemInput = {
+  kind: 'label' | 'cap' | 'coaster' | 'glass' | 'other';  // requerido
+  name?: string;
+  colnectCode?: string;
+  year?: number;
+  quantity?: number;      // >= 1, default 1
+  condition?: 'mint' | 'excellent' | 'good' | 'fair' | 'poor';
+  estimatedValue?: number;
+  paidPrice?: number;
+  acquiredOn?: string;
+  rating?: number;        // 1–5
+  sizeMm?: number;
+  shape?: string;
+  material?: string;
+  notes?: string;
+};
+```
+
+### 3.3 Fotos
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `pick_and_add_photos` | `itemId` | `Vec<PhotoDto>` (abre diálogo nativo) |
+| `add_photo_from_path` | `itemId`, `path` | `PhotoDto` |
+| `reorder_photos` | `itemId`, `orderedIds: Vec<i64>` | `Vec<PhotoDto>` |
+| `delete_photo` | `id` | `void` (borra archivo si queda huérfano) |
+
+Reglas: extensión permitida, máximo 20 MB, hash SHA-256 calculado antes de copiar; si el hash ya existe se reutiliza el archivo y solo se crea la fila.
+
+### 3.4 Estadísticas
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `get_stats` | `filter?: StatsFilter` | `StatsDto` |
+
+```ts
+type StatsDto = {
+  totals: { beers: number; items: number; photos: number; breweries: number; countries: number };
+  byKind: { kind: ItemKind; count: number }[];
+  byCountry: { country: string; iso2?: string; beers: number; items: number }[];
+  byStyleFamily: { family: string; count: number }[];
+  ratings: { mine: number; rt: number; ut: number; ba: number; avg: number };
+  acquiredRange?: { from: string; to: string };
+};
+```
+
+### 3.5 Importación
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `preview_import` | `path` | `ImportPreview` (cabeceras, 5 filas, codificación detectada, mapeo sugerido) |
+| `run_import` | `path`, `mapping`, `mode: 'merge' \| 'replace'` | `ImportReport` |
+| `list_imports` | — | `Vec<ImportSummary>` |
+
+```ts
+type ImportPreview = {
+  detectedKind: 'colnect_csv' | 'colnect_xlsx' | 'collection_xlsx';
+  encoding?: string;
+  columns: string[];
+  sampleRows: string[][];
+  suggestedMapping: Record<string, string>;  // columna origen -> campo destino
+};
+
+type ImportReport = {
+  importId: number;
+  rowsTotal: number; rowsCreated: number; rowsUpdated: number;
+  rowsSkipped: number; rowsFailed: number;
+  errors: { row: number; message: string }[];
+  ignoredColumns: string[];
+};
+```
+
+Mapeo mínimo para Colnect: `name` (pieza o cerveza) + `colnectCode`. Para `collection_xlsx` el mapeo es fijo según `03-MODELO-DATOS.md §2.3`.
+
+### 3.6 Backup, exportación y ajustes
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `run_backup` | `manual?: boolean` | `BackupResult { path, bytes, createdAt }` |
+| `list_backups` | — | `Vec<BackupSummary>` |
+| `restore_backup` | `path` | `void` (requiere reinicio; pide confirmación) |
+| `export_catalog` | `format: 'csv' \| 'xlsx'`, `filter?`, `path?` | `ExportResult { path, rows }` |
+| `get_settings` | — | `SettingsDto` |
+| `set_setting` | `key`, `value` | `void` |
+| `open_data_folder` | `which: 'data' \| 'photos' \| 'backups'` | `void` |
+
+## 4. Flujos detallados
+
+### 4.1 Alta de pieza con foto
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant R as React
+    participant T as Tauri
+    participant S as ItemService
+    participant D as SQLite
+    participant F as Disco
+    U->>R: rellena formulario + adjunta foto
+    R->>T: invoke("create_item", {beerId, input})
+    T->>S: validar(input)
+    S->>D: BEGIN / INSERT item
+    S->>F: copiar foto (sha256) + miniatura
+    S->>D: INSERT photo
+    S->>D: COMMIT
+    S-->>R: ItemDetail
+    R-->>U: pieza visible con portada
+```
+
+### 4.2 Backup automático
+
+1. Al arrancar, `get_settings` devuelve `backup.last_run`.
+2. Si no existe o tiene más de 24 h → `run_backup`.
+3. `VACUUM INTO` a un temporal, ZIP con `photos/`, nombre `brewaria-YYYYMMDDTHHMM.zip`.
+4. Se actualiza `backup.last_run` y se purgan backups hasta `backup.retention`.
+5. Fallo → aviso no bloqueante en la barra inferior; la app sigue funcionando.
+
+### 4.3 Restauración
+
+1. Ajustes → Backups → elegir ZIP → confirmación con la fecha y el tamaño.
+2. Se cierra la conexión SQLite, se renombra la carpeta actual a `restore-<ts>`, se descomprime.
+3. Se reinicia la app; en el arranque se ejecuta `PRAGMA integrity_check`.
+
+## 5. Matriz de validaciones
+
+| Campo | Regla | Error |
+|---|---|---|
+| `name` (cerveza) | 1–200 caracteres | `VALIDATION` |
+| `abv` | 0–100 | `VALIDATION` |
+| `quantity` | entero ≥ 1 | `VALIDATION` |
+| `rating` | 1–5 | `VALIDATION` |
+| `colnectCode` | `^[A-Z]{2}-[A-Z]{3}-\d+$` (aviso, no bloquea) | `VALIDATION` (warning) |
+| foto | extensión permitida, ≤ 20 MB | `IO` |
+| path externo | debe existir y ser legible | `IO` |

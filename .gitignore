@@ -1,0 +1,19 @@
+# Personal reference material and third-party documents (kept local only)
+Docs/
+
+# Dependencies and build output
+node_modules/
+dist/
+app/dist/
+app/src-tauri/target/
+
+# Environment and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
