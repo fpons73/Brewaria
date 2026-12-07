@@ -167,3 +167,26 @@ export type TrashEntry = {
 };
 
 export type PurgeResult = { beers: number; items: number; photos: number; filesRemoved: number };
+
+export type StatsTotals = {
+  beers: number;
+  items: number;
+  units: number;
+  photos: number;
+  breweries: number;
+  countries: number;
+  beersWithoutItems: number;
+};
+
+export type RatingSource = "mine" | "rt" | "ut" | "ba" | "avg" | "style";
+
+export type Stats = {
+  totals: StatsTotals;
+  byKind: { kind: ItemKind; count: number; units: number }[];
+  byCountry: { countryId: number | null; country: string | null; iso2: string | null; beers: number; items: number }[];
+  byStyleFamily: { family: string | null; count: number }[];
+  ratings: { source: RatingSource; average: number | null; count: number; outOfRange: number }[];
+  mineDistribution: { bucket: number; count: number }[];
+  acquiredRange: { from: string; to: string; count: number } | null;
+  drankRange: { from: string; to: string; count: number } | null;
+};

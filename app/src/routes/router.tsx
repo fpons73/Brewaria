@@ -6,14 +6,17 @@ import { BeersPage } from "@/features/beers/beers-page";
 import { ItemDetailPage } from "@/features/items/item-detail-page";
 import { ItemsPage } from "@/features/items/items-page";
 import { TrashPage } from "@/features/trash/trash-page";
+import { StatsPage } from "@/features/stats/stats-page";
 import { PlaceholderPage } from "@/routes/placeholder-page";
+import { RouteError } from "@/routes/route-error";
 
 /** Routes of 05-UI-UX §1. Hash routing: the WebView serves a single `index.html`. */
 export const router = createHashRouter([
   {
     element: <AppLayout />,
+    errorElement: <RouteError />,
     children: [
-      { index: true, element: <PlaceholderPage title="Panel" phase="Fase 4" /> },
+      { index: true, element: <StatsPage /> },
       { path: "beers", element: <BeersPage /> },
       { path: "beers/:id", element: <BeerDetailPage /> },
       { path: "items", element: <ItemsPage /> },

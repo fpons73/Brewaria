@@ -14,6 +14,7 @@ import type {
   ItemInput,
   Paged,
   PurgeResult,
+  Stats,
   TrashEntry,
 } from "@/lib/types";
 
@@ -70,6 +71,8 @@ export const api = {
   listCountries: () => call<Country[]>("list_countries"),
   listBreweries: (countryId?: number) => call<Brewery[]>("list_breweries", { countryId }),
   listFamilies: () => call<string[]>("list_families"),
+
+  getStats: () => call<Stats>("get_stats"),
 
   listTrash: () => call<TrashEntry[]>("list_trash"),
   emptyTrash: () => call<PurgeResult>("empty_trash"),

@@ -52,7 +52,7 @@ export function useInvalidateCatalog() {
   const client = useQueryClient();
   return () =>
     Promise.all(
-      [["beers"], ["items"], ["countries"], ["breweries"], ["families"], ["trash"]].map(
+      [["beers"], ["items"], ["countries"], ["breweries"], ["families"], ["trash"], ["stats"]].map(
         (queryKey) => client.invalidateQueries({ queryKey }),
       ),
     );

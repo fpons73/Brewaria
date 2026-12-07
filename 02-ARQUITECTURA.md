@@ -8,7 +8,7 @@
 | UI | **React 19 + TypeScript** con **Vite** | Ecosistema maduro, tipado estricto, HMR rápido |
 | Estado / datos | **TanStack Query** + **Zustand** (solo estado UI) | Cache e invalidación de consultas en el cliente; estado global mínimo |
 | Estilos | **Tailwind CSS 4** + **shadcn/ui** | Componentes accesibles, sin dependencia de un runtime de CSS pesado |
-| Gráficas | **Recharts** | Estadísticas simples sin canvas propio |
+| Gráficas | **HTML + CSS propio** | Barras simples, sin dependencia; accesibles y con tema claro/oscuro (Recharts descartado en la Fase 4) |
 | Backend | **Rust** en el proceso de Tauri | Acceso a disco, ZIP, hash e importación fuera del hilo de UI |
 | Base de datos | **SQLite** vía **rusqlite** (feature `bundled`) | Un solo archivo, transaccional, cero servidores |
 | Migraciones | **refinery** (SQL embebido al binario) | Esquema versionado desde el arranque |

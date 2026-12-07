@@ -34,11 +34,13 @@ Idioma de la interfaz: **español**. Tema claro/oscuro con `ui.theme` persistido
 ## 2. Pantallas
 
 ### 2.1 Panel (`/`)
-- 5 tarjetas KPI: cervezas, piezas, fotos, cervecerías, países.
-- Donut de piezas por tipo (etiqueta/chapa/posavasos/cristal/otro).
-- Barras horizontales top 10 países con bandera 112×84.
-- Barras de familias de estilo.
-- Radar o barras de notas medias (RT, UT, BA, media, mía).
+- 5 tarjetas KPI: cervezas (con las pendientes de pieza), piezas (con las unidades), fotos, cervecerías, países.
+- Barra segmentada de piezas por tipo (etiqueta/chapa/posavasos/cristal/otro) con leyenda y cifras. Sustituye al donut: con 5 partes se compara mejor.
+- Barras horizontales top 10 países con bandera; las cervezas sin país se indican aparte.
+- Barras de familias de estilo; las cervezas sin familia se indican aparte.
+- Barras de notas medias en escala 0–5 (mía, RT, UT, BA, media, estilo), indicando las notas fuera de escala que se ignoran.
+- Distribución de mi valoración en tramos de medio punto y rangos de fechas de cata y de adquisición.
+- Cada tipo de pieza tiene un color fijo (paleta validada para daltonismo, claro y oscuro) que se usa también en sus iconos.
 
 ### 2.2 Lista de cervezas (`/beers`)
 - Barra de filtros: texto, país (con bandera), cervecería, familia, formato, "con piezas"/"sin piezas".
@@ -85,7 +87,7 @@ Idioma de la interfaz: **español**. Tema claro/oscuro con `ui.theme` persistido
 | `ConfirmDialog` | Confirmaciones destructivas con recuento |
 | `EmptyState` | Estado vacío con CTA |
 | `ImportWizard` | Pasos de importación |
-| `StatCard` / `BarList` / `DonutChart` | Estadísticas |
+| `StatCard` / `SegmentedBar` / `BarList` / `MeterList` / `ColumnChart` | Estadísticas (HTML, sin librería de gráficos) |
 
 ## 4. Estados
 
