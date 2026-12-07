@@ -193,9 +193,9 @@ SELECT
 
 | Versión | Contenido |
 |---|---|
-| `0001_init.sql` | `countries`, `breweries`, `beers`, `items`, `photos`, `settings` |
-| `0002_import.sql` | `imports`, `import_errors` |
-| `0003_fts.sql` | tablas virtuales FTS5 y triggers de sincronización |
-| `0004_views.sql` | vistas de estadísticas |
+| `V1__init.sql` | `countries`, `breweries`, `beers`, `items`, `photos`, `settings` |
+| `V2__import.sql` | `imports`, `import_errors` |
+| `V3__fts.sql` | tablas virtuales FTS5 y triggers de sincronización |
+| `V4__views.sql` | vistas de estadísticas |
 
 Antes de cada migración la app hace copia del `.db` con sufijo `pre-migration-<version>`.

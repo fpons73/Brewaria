@@ -42,7 +42,7 @@ C:\Proyectos\Brewaria\
 │       ├── Cargo.toml
 │       ├── tauri.conf.json
 │       ├── capabilities\default.json       # permisos mínimos
-│       ├── migrations\                     # 0001_init.sql, 0002_...
+│       ├── migrations\                     # V1__init.sql, V2__... (formato de refinery)
 │       └── src\
 │           ├── lib.rs                     # builder + registro de comandos
 │           ├── db.rs                      # pool/connection, pragmas, migraciones

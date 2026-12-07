@@ -17,15 +17,15 @@ Cada tarea es atómica y verificable. Una tarea se marca hecha solo con evidenci
 
 | ID | Tarea | Verificación |
 |---|---|---|
-| T1.1 | Migración `0001_init.sql` (countries, breweries, beers, items, photos, settings) | `cargo test` migración sobre `:memory:` |
+| T1.1 | Migración `V1__init.sql` (countries, breweries, beers, items, photos, settings) | `cargo test` migración sobre `:memory:` |
 | T1.2 | Structs serde `BeerDto`, `ItemDto`, `PhotoDto` con `rename_all="camelCase"` | Test de serialización JSON |
 | T1.3 | Repositorio de cervezas (INSERT/SELECT/UPDATE/soft-delete) | Test con 3 cervezas y filtro por país |
 | T1.4 | Repositorio de piezas con upsert por `colnect_code` | Test: dos altas del mismo código suman cantidad |
 | T1.5 | Upsert de cervecería y país | Test de unicidad `(name, country_id)` |
-| T1.6 | Migración `0003_fts.sql` + búsqueda FTS5 | Test de búsqueda "Heineken" devuelve 1 |
+| T1.6 | Migración `V3__fts.sql` + búsqueda FTS5 | Test de búsqueda "Heineken" devuelve 1 |
 | T1.7 | Lector XLSX con `calamine` (adelantado desde la Fase 5) | Test que lee `Docs/2. Colección.xlsx`: 1.184 filas × 25 columnas |
 | T1.8 | Validar el esquema contra la colección real: cada una de las 25 columnas tiene destino en `03-MODELO-DATOS.md §2.3` o se descarta explícitamente | Test que carga las 1.184 filas en `:memory:` sin errores de tipo ni de unicidad |
-| T1.9 | Migración `0002_import.sql` (`imports`, `import_errors`) | `cargo test` migración sobre `:memory:` |
+| T1.9 | Migración `V2__import.sql` (`imports`, `import_errors`) | `cargo test` migración sobre `:memory:` |
 
 > `Docs/` no se sube al repositorio. Los tests que usan `Docs/2. Colección.xlsx` se marcan `#[ignore]` y se ejecutan en local con `cargo test -- --ignored`.
 
@@ -56,7 +56,7 @@ Cada tarea es atómica y verificable. Una tarea se marca hecha solo con evidenci
 
 | ID | Tarea | Verificación |
 |---|---|---|
-| T4.1 | Migración `0004_views.sql` + comando `get_stats` con agregados SQL | Test con dataset fijo → números esperados |
+| T4.1 | Migración `V4__views.sql` + comando `get_stats` con agregados SQL | Test con dataset fijo → números esperados |
 | T4.2 | Panel con KPIs, donut, barras por país y familias | Datos coinciden con la BD |
 | T4.3 | Distribución de notas y rango de fechas | Idem |
 
