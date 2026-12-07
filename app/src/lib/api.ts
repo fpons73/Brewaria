@@ -8,6 +8,7 @@ import type {
   ImportReport,
 } from "@/lib/import";
 import type { AddPhotosResult, Photo } from "@/lib/photos";
+import type { AppInfo, BackupSummary, DataFolder, Settings } from "@/lib/settings";
 import type {
   Beer,
   BeerDetail,
@@ -93,4 +94,14 @@ export const api = {
     call<string | null>("export_import_errors", { importId }),
   exportCatalog: (format: ExportFormat, filter?: BeerFilter) =>
     call<ExportResult | null>("export_catalog", { format, filter }),
+
+  getAppInfo: () => call<AppInfo>("get_app_info"),
+  getSettings: () => call<Settings>("get_settings"),
+  setSetting: (key: "backup.retention" | "ui.theme", value: string) =>
+    call<Settings>("set_setting", { key, value }),
+  openDataFolder: (which: DataFolder) => call<void>("open_data_folder", { which }),
+  listBackups: () => call<BackupSummary[]>("list_backups"),
+  runBackup: (manual: boolean) => call<BackupSummary | null>("run_backup", { manual }),
+  pickBackupFile: () => call<BackupSummary | null>("pick_backup_file"),
+  restoreBackup: (path: string) => call<void>("restore_backup", { path }),
 };

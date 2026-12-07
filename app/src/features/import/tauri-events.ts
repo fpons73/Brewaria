@@ -8,6 +8,16 @@ const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in 
 
 type Unlisten = () => void;
 
+/** An unlisten that fails (window already closing) must not break unmounting. */
+function safely(unlisten: Unlisten) {
+  try {
+    // Tauri's unlisten may be async; a rejection is as harmless as a throw.
+    void Promise.resolve(unlisten() as unknown).catch(() => undefined);
+  } catch {
+    // Nothing left to clean up.
+  }
+}
+
 /** Subscribes while mounted; the subscription may resolve after unmount, so it is undone then. */
 function useSubscription(subscribe: () => Promise<Unlisten>, enabled: boolean) {
   useEffect(() => {
@@ -17,11 +27,11 @@ function useSubscription(subscribe: () => Promise<Unlisten>, enabled: boolean) {
     // `then(subscribe)` also turns a synchronous throw into a handled rejection.
     Promise.resolve()
       .then(subscribe)
-      .then((fn) => (active ? (unlisten = fn) : fn()))
+      .then((fn) => (active ? (unlisten = fn) : safely(fn)))
       .catch(() => undefined);
     return () => {
       active = false;
-      unlisten?.();
+      if (unlisten) safely(unlisten);
     };
   }, [subscribe, enabled]);
 }

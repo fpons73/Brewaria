@@ -75,6 +75,8 @@ Exportar: botón **Exportar** en Cervezas (CSV para Excel o Excel con cervezas y
 
 ### 2.8 Ajustes (`/settings`)
 - Pestañas: Datos (rutas, abrir carpeta), Backups (lista, crear, restaurar, retención), Exportar, Apariencia (tema), Acerca de (versión, esquema).
+- La pestaña se guarda en la URL (`/settings?tab=backups`). Restaurar pide confirmación con la fecha y el tamaño y reinicia la app; también se puede elegir un ZIP fuera de la carpeta de backups. En solo lectura, crear y restaurar están desactivados.
+- Barra inferior: fecha del último backup, "Haciendo backup…" o el aviso de fallo con **Reintentar**.
 
 ## 3. Componentes principales
 

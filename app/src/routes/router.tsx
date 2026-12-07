@@ -7,6 +7,7 @@ import { ImportPage } from "@/features/import/import-page";
 import { ItemDetailPage } from "@/features/items/item-detail-page";
 import { ItemsPage } from "@/features/items/items-page";
 import { TrashPage } from "@/features/trash/trash-page";
+import { SettingsPage } from "@/features/settings/settings-page";
 import { StatsPage } from "@/features/stats/stats-page";
 import { PlaceholderPage } from "@/routes/placeholder-page";
 import { RouteError } from "@/routes/route-error";
@@ -25,7 +26,7 @@ export const router = createHashRouter([
       { path: "gallery", element: <PlaceholderPage title="Galería" phase="Fase 6" /> },
       { path: "import", element: <ImportPage /> },
       { path: "trash", element: <TrashPage /> },
-      { path: "settings", element: <PlaceholderPage title="Ajustes" phase="Fase 6" /> },
+      { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <PlaceholderPage title="Página no encontrada" phase="—" /> },
     ],
   },
