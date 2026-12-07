@@ -17,10 +17,12 @@ Objective: roadmap Phase 3 (T3.1–T3.8). Branch: `main` (phase commits, as in p
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| P3.1 | S1, S2, S7, S8 backend (commands, trash, country codes) | inline | in progress | |
-| P3.2 | S3–S8 frontend (router, layout, screens) | inline | pending | |
+| P3.1 | S1, S2, S7, S8 backend (commands, trash, country codes) | inline | done (74 cargo tests, clippy clean) | 6c8d8d2 |
+| P3.2 | S3–S8 frontend (router, layout, screens) | inline | code done; 18 vitest tests, tsc and build pass; visual check pending | see git log |
 
 ## Log
 
 - L1 (2026-12-07): "Sí, Fase 3"
 - L2: Flags: `en_*`, `ww_*`, `WW.png` are identical England flags; `zz_*`, `zz-wls.png` identical Wales flags. Renamed to `gb-eng.png` / `gb-wls.png`; no Scotland flag (falls back to no flag).
+- L3: Dev data folder override `BREWARIA_DATA_DIR` (debug only) + `examples/seed_collection.rs`; seeded 1.183 beers into a scratch folder. The computer-use tool cannot target the dev executable, so the UI walkthrough (S3, S5, S6, S7) is left to the user.
+- L4: Pre-existing mismatch tauri crate 2.12.7 vs @tauri-apps/api 2.13.0 fixed by pinning the JS API to ~2.12.5.

@@ -1,0 +1,76 @@
+import { invoke } from "@tauri-apps/api/core";
+
+import type { AddPhotosResult, Photo } from "@/lib/photos";
+import type {
+  Beer,
+  BeerDetail,
+  BeerFilter,
+  BeerInput,
+  Brewery,
+  Country,
+  Item,
+  ItemDetail,
+  ItemFilter,
+  ItemInput,
+  Paged,
+  PurgeResult,
+  TrashEntry,
+} from "@/lib/types";
+
+/** Error returned by every command (`AppError` serialized as `{ code, message }`). */
+export class CommandError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "CommandError";
+  }
+}
+
+export function toCommandError(error: unknown): CommandError {
+  if (error instanceof CommandError) return error;
+  if (error && typeof error === "object" && "code" in error && "message" in error) {
+    return new CommandError(String(error.code), String(error.message));
+  }
+  return new CommandError("UNKNOWN", error instanceof Error ? error.message : String(error));
+}
+
+async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, args);
+  } catch (error) {
+    throw toCommandError(error);
+  }
+}
+
+export const api = {
+  listBeers: (filter: BeerFilter, page = 1, pageSize = 100) =>
+    call<Paged<Beer>>("list_beers", { filter, page, pageSize }),
+  getBeer: (id: number) => call<BeerDetail>("get_beer", { id }),
+  createBeer: (input: BeerInput) => call<BeerDetail>("create_beer", { input }),
+  updateBeer: (id: number, input: BeerInput) => call<BeerDetail>("update_beer", { id, input }),
+  deleteBeer: (id: number) => call<void>("delete_beer", { id }),
+  restoreBeer: (id: number) => call<void>("restore_beer", { id }),
+
+  listItems: (filter: ItemFilter, page = 1, pageSize = 100) =>
+    call<Paged<Item>>("list_items", { filter, page, pageSize }),
+  getItem: (id: number) => call<ItemDetail>("get_item", { id }),
+  createItem: (beerId: number, input: ItemInput, forceNew = false) =>
+    call<{ item: ItemDetail; merged: boolean }>("create_item", { beerId, input, forceNew }),
+  updateItem: (id: number, input: ItemInput) => call<ItemDetail>("update_item", { id, input }),
+  deleteItem: (id: number) => call<void>("delete_item", { id }),
+  restoreItem: (id: number) => call<void>("restore_item", { id }),
+
+  pickAndAddPhotos: (itemId: number) => call<AddPhotosResult>("pick_and_add_photos", { itemId }),
+  reorderPhotos: (itemId: number, orderedIds: number[]) =>
+    call<Photo[]>("reorder_photos", { itemId, orderedIds }),
+  deletePhoto: (id: number) => call<void>("delete_photo", { id }),
+
+  listCountries: () => call<Country[]>("list_countries"),
+  listBreweries: (countryId?: number) => call<Brewery[]>("list_breweries", { countryId }),
+  listFamilies: () => call<string[]>("list_families"),
+
+  listTrash: () => call<TrashEntry[]>("list_trash"),
+  emptyTrash: () => call<PurgeResult>("empty_trash"),
+};

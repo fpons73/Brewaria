@@ -32,14 +32,28 @@ impl AppState {
     }
 }
 
+/// Data folder: `%APPDATA%\com.fpons.brewaria`. Debug builds honour `BREWARIA_DATA_DIR` so
+/// development can use a throwaway catalog without touching the real one.
+fn data_root(app: &tauri::App) -> tauri::Result<std::path::PathBuf> {
+    if cfg!(debug_assertions)
+        && let Some(dir) = std::env::var_os("BREWARIA_DATA_DIR")
+    {
+        return Ok(std::path::PathBuf::from(dir));
+    }
+    app.path().app_data_dir()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let root = app.path().app_data_dir()?;
+            let root = data_root(app)?;
             let paths = DataPaths::ensure(&root)?;
+            // Photos are served through the `asset:` protocol; only this folder is readable.
+            app.asset_protocol_scope()
+                .allow_directory(&paths.photos, true)?;
             let conn = db::open(&paths.database)?;
             repo::countries::backfill_flag_codes(&conn)?;
             app.manage(AppState {

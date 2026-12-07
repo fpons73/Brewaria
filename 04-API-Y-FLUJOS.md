@@ -28,8 +28,8 @@ Brewaria no expone HTTP. El contrato es el **IPC de Tauri**: comandos Rust invoc
 | Comando | Args | Devuelve |
 |---|---|---|
 | `list_beers` | `filter: BeerFilter`, `page`, `pageSize` | `Paged<BeerListItem>` |
-| `get_beer` | `id: i64` | `BeerDetail` (con `items` y `photos`) |
-| `create_beer` | `input: BeerInput` | `BeerDetail` |
+| `get_beer` | `id: i64` | `BeerDetail` (cerveza + `items`; cada pieza trae `coverThumb` y `photoCount`) |
+| `create_beer` | `input: BeerInput` | `BeerDetail` (exige nombre, cervecería, país y formato; la importación no) |
 | `update_beer` | `id`, `input: BeerInput` | `BeerDetail` |
 | `delete_beer` | `id` | `void` (borrado lógico en cascada) |
 | `restore_beer` | `id` | `void` |
@@ -42,6 +42,7 @@ type BeerFilter = {
   family?: string;
   format?: string;
   kind?: ItemKind;        // solo cervezas con piezas de ese tipo
+  hasItems?: boolean;      // true: con piezas; false: sin piezas
   hasPhotos?: boolean;
   includeDeleted?: boolean;
 };
@@ -77,10 +78,22 @@ type BeerInput = {
 |---|---|---|
 | `list_items` | `filter: ItemFilter`, `page`, `pageSize` | `Paged<ItemListItem>` |
 | `get_item` | `id` | `ItemDetail` |
-| `create_item` | `beerId`, `input: ItemInput` | `ItemDetail` |
+| `create_item` | `beerId`, `input: ItemInput`, `forceNew?: bool` | `{ item: ItemDetail, merged: bool }` — mismo código Colnect, tipo y cerveza que una pieza viva suma cantidad (`merged: true`) salvo `forceNew` (H2) |
 | `update_item` | `id`, `input: ItemInput` | `ItemDetail` |
 | `delete_item` | `id` | `void` |
-| `restore_item` | `id` | `void` |
+| `restore_item` | `id` | `void` (`CONFLICT` si su cerveza está en la papelera: se restaura con ella) |
+
+`ItemFilter`: `text` (FTS de la cerveza), `beerId`, `kind`, `countryId`, `condition`, `hasPhotos`. `ItemDetail` = pieza + `photos`. Cada pieza incluye `beerName`, `country`, `countryIso2`, `photoCount` y `coverThumb`.
+
+### 3.2 bis Catálogo y papelera
+
+| Comando | Args | Devuelve |
+|---|---|---|
+| `list_countries` | — | `{ id, name, iso2, beerCount }[]` (`iso2` es el código de bandera: `es`, `gb-eng`, `gb-wls`…) |
+| `list_breweries` | `countryId?` | `{ id, name, countryId, country, region, city, beerCount }[]` |
+| `list_families` | — | `string[]` |
+| `list_trash` | — | `TrashEntry[]`: cervezas borradas y piezas borradas sueltas (su cerveza sigue viva) |
+| `empty_trash` | — | `{ beers, items, photos, filesRemoved }`; borrado definitivo, y los archivos de foto huérfanos se eliminan tras el commit (H3) |
 
 ```ts
 type ItemInput = {
@@ -117,7 +130,8 @@ Reglas:
 - Al añadir varias fotos, las inválidas van a `rejected` y no bloquean las demás (caso límite 2 del PRD).
 - Se copia el archivo original sin recomprimir a `photos/<2 hex>/<sha256>.<ext>` y se genera la miniatura `photos/<2 hex>/<sha256>.thumb.jpg` (máx. 512 px). Las rutas guardadas son relativas a la carpeta de datos.
 - Si el hash ya existe en disco se reutiliza el archivo y solo se crea la fila; la misma foto en la misma pieza devuelve la existente.
-- El frontend muestra las fotos con `assetUrl(root, relPath)` de `app/src/lib/photos.ts` (protocolo `asset`, limitado a `$APPDATA/photos/**`).
+- El frontend muestra las fotos con `assetUrl(root, relPath)` de `app/src/lib/photos.ts` (protocolo `asset`, limitado a la carpeta `photos/`).
+- En desarrollo (`debug`), la variable `BREWARIA_DATA_DIR` cambia la carpeta de datos; `cargo run --example seed_collection -- <xlsx> <carpeta>` carga la colección en ella hasta que exista el asistente de importación.
 
 ### 3.4 Estadísticas
 

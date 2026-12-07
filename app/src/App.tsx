@@ -1,16 +1,19 @@
-import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "react-router";
+
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { queryClient } from "@/lib/query-client";
+import { router } from "@/routes/router";
 
 function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background text-foreground">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <h1 className="text-4xl font-semibold tracking-tight">Brewaria</h1>
-      <p className="text-muted-foreground">Catálogo de etiquetas, chapas y posavasos de cerveza</p>
-      <Button>Empezar</Button>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <RouterProvider router={router} />
+        <Toaster richColors closeButton />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 }
 

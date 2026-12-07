@@ -1,0 +1,28 @@
+import { createHashRouter } from "react-router";
+
+import { AppLayout } from "@/components/layout/app-layout";
+import { BeerDetailPage } from "@/features/beers/beer-detail-page";
+import { BeersPage } from "@/features/beers/beers-page";
+import { ItemDetailPage } from "@/features/items/item-detail-page";
+import { ItemsPage } from "@/features/items/items-page";
+import { TrashPage } from "@/features/trash/trash-page";
+import { PlaceholderPage } from "@/routes/placeholder-page";
+
+/** Routes of 05-UI-UX §1. Hash routing: the WebView serves a single `index.html`. */
+export const router = createHashRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <PlaceholderPage title="Panel" phase="Fase 4" /> },
+      { path: "beers", element: <BeersPage /> },
+      { path: "beers/:id", element: <BeerDetailPage /> },
+      { path: "items", element: <ItemsPage /> },
+      { path: "items/:id", element: <ItemDetailPage /> },
+      { path: "gallery", element: <PlaceholderPage title="Galería" phase="Fase 6" /> },
+      { path: "import", element: <PlaceholderPage title="Importar" phase="Fase 5" /> },
+      { path: "trash", element: <TrashPage /> },
+      { path: "settings", element: <PlaceholderPage title="Ajustes" phase="Fase 6" /> },
+      { path: "*", element: <PlaceholderPage title="Página no encontrada" phase="—" /> },
+    ],
+  },
+]);
