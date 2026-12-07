@@ -32,6 +32,26 @@ pub fn open(path: &Path) -> AppResult<Connection> {
     Ok(conn)
 }
 
+/// Opens an existing database without write access, for a second instance of the app
+/// (PRD edge case 5). Migrations are not run.
+pub fn open_read_only(path: &Path) -> AppResult<Connection> {
+    let conn = Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")?;
+    Ok(conn)
+}
+
+/// Highest applied migration (shown in Ajustes → Acerca de).
+pub fn schema_version(conn: &Connection) -> AppResult<i64> {
+    Ok(conn.query_row(
+        "SELECT COALESCE(MAX(version), 0) FROM refinery_schema_history",
+        [],
+        |row| row.get(0),
+    )?)
+}
+
 /// Opens an in-memory database with the same configuration and migrations. Used by tests.
 #[cfg(test)]
 pub fn open_in_memory() -> AppResult<Connection> {
@@ -86,5 +106,27 @@ mod tests {
         let path = dir.path().join("brewaria.db");
         drop(open(&path).unwrap());
         assert!(open(&path).is_ok());
+    }
+
+    #[test]
+    fn read_only_connection_rejects_writes_with_read_only_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("brewaria.db");
+        let writer = open(&path).unwrap();
+        writer
+            .execute("INSERT INTO countries (name) VALUES ('España')", [])
+            .unwrap();
+
+        let reader = open_read_only(&path).unwrap();
+        let count: i64 = reader
+            .query_row("SELECT COUNT(*) FROM countries", [], |r| r.get(0))
+            .unwrap();
+        let write = reader
+            .execute("INSERT INTO countries (name) VALUES ('Bélgica')", [])
+            .map_err(crate::error::AppError::from);
+
+        assert_eq!(count, 1);
+        assert!(matches!(write, Err(crate::error::AppError::ReadOnly)));
+        assert_eq!(schema_version(&reader).unwrap(), 4);
     }
 }

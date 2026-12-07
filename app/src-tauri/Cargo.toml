@@ -31,6 +31,7 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 tauri-plugin-dialog = "2.8.4"
 rust_xlsxwriter = "0.105.0"
 csv = "1.4.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

@@ -13,7 +13,9 @@ pub enum AppError {
     #[error("Error de disco: {0}")]
     Io(#[from] std::io::Error),
     #[error("Error de base de datos: {0}")]
-    Db(#[from] rusqlite::Error),
+    Db(rusqlite::Error),
+    #[error("Otra instancia tiene la base abierta: modo solo lectura")]
+    ReadOnly,
     #[error("Error de migración: {0}")]
     Migration(#[from] refinery::Error),
     #[error("{0}")]
@@ -32,6 +34,17 @@ impl AppError {
             AppError::Db(_) | AppError::Migration(_) => "DB",
             AppError::Import(_) => "IMPORT",
             AppError::Cancelled => "CANCELLED",
+            AppError::ReadOnly => "READ_ONLY",
+        }
+    }
+}
+
+impl From<rusqlite::Error> for AppError {
+    /// Writes on a read-only connection (second instance) become [`AppError::ReadOnly`].
+    fn from(error: rusqlite::Error) -> Self {
+        match error.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::ReadOnly) => AppError::ReadOnly,
+            _ => AppError::Db(error),
         }
     }
 }

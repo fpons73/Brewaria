@@ -6,6 +6,7 @@ pub mod models;
 pub mod paths;
 pub mod repo;
 pub mod services;
+pub mod startup;
 
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
@@ -22,6 +23,13 @@ pub struct AppState {
     pub db: Mutex<Connection>,
     /// Set by `cancel_import`; checked by the running import between rows.
     pub import_cancel: AtomicBool,
+    /// Another instance owns the catalog: this one only reads (PRD edge case 5).
+    pub read_only: bool,
+    /// Folder with the data replaced by the restore applied at this start, if any.
+    pub restored_from: Option<String>,
+    /// Startup problem shown once in the UI without blocking it.
+    pub startup_warning: Option<String>,
+    _lock: Option<std::fs::File>,
 }
 
 impl AppState {
@@ -32,6 +40,15 @@ impl AppState {
                 "La conexión con la base de datos quedó bloqueada",
             ))
         })
+    }
+
+    /// Fails with [`AppError::ReadOnly`] in a second instance; for commands that also touch files.
+    pub fn ensure_writable(&self) -> AppResult<()> {
+        if self.read_only {
+            Err(AppError::ReadOnly)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -57,12 +74,15 @@ pub fn run() {
             // Photos are served through the `asset:` protocol; only this folder is readable.
             app.asset_protocol_scope()
                 .allow_directory(&paths.photos, true)?;
-            let conn = db::open(&paths.database)?;
-            repo::countries::backfill_flag_codes(&conn)?;
+            let startup = startup::open_catalog(&paths)?;
             app.manage(AppState {
                 paths,
-                db: Mutex::new(conn),
+                db: Mutex::new(startup.conn),
                 import_cancel: AtomicBool::new(false),
+                read_only: startup.read_only,
+                restored_from: startup.restored_from.map(|p| p.display().to_string()),
+                startup_warning: startup.warning,
+                _lock: startup.lock,
             });
             Ok(())
         })
@@ -98,6 +118,14 @@ pub fn run() {
             commands::photos::reorder_photos,
             commands::photos::delete_photo,
             commands::photos::get_data_root,
+            commands::settings::get_app_info,
+            commands::settings::get_settings,
+            commands::settings::set_setting,
+            commands::settings::open_data_folder,
+            commands::settings::list_backups,
+            commands::settings::run_backup,
+            commands::settings::pick_backup_file,
+            commands::settings::restore_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

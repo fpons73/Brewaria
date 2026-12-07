@@ -7,5 +7,6 @@ pub mod export;
 pub mod import;
 pub mod items;
 pub mod photos;
+pub mod settings;
 pub mod stats;
 pub mod trash;

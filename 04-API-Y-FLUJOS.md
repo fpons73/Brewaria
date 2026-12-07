@@ -20,6 +20,7 @@ Brewaria no expone HTTP. El contrato es el **IPC de Tauri**: comandos Rust invoc
 | `DB` | 500 | Error SQLite (bloqueo, corrupción) |
 | `IMPORT` | 422 | Archivo ilegible, codificación desconocida, mapeo incompleto |
 | `CANCELLED` | 499 | Operación cancelada por el usuario |
+| `READ_ONLY` | 423 | Escritura en una segunda instancia: otra ventana de Brewaria tiene la base abierta |
 
 ## 3. Comandos
 
@@ -169,6 +170,10 @@ Las notas fuera de 0–5 (errores de tecleo en el Excel, p. ej. 377 por 3,77) no
 | `list_imports` | — | `Vec<ImportSummary>` |
 
 ```ts
+type BackupSummary = { fileName: string; path: string; bytes: number; createdAt: string | null };
+```
+
+```ts
 type ImportKind = 'colnect_csv' | 'colnect_xlsx' | 'collection_xlsx';
 // Clave de campo: de cerveza ('name', 'brewery', 'country', 'abv', 'ratingRt'…)
 // o de pieza ('kind', 'colnectCode', 'itemName', 'year', 'quantity', 'condition',
@@ -216,13 +221,15 @@ Reglas:
 
 | Comando | Args | Devuelve |
 |---|---|---|
-| `run_backup` | `manual?: boolean` | `BackupResult { path, bytes, createdAt }` |
-| `list_backups` | — | `Vec<BackupSummary>` |
-| `restore_backup` | `path` | `void` (requiere reinicio; pide confirmación) |
+| `run_backup` | `manual: boolean` | `BackupSummary \| null` (automático: `null` si el último tiene menos de 24 h o la instancia es de solo lectura) |
+| `list_backups` | — | `BackupSummary[]`, más reciente primero |
+| `pick_backup_file` | — | `BackupSummary \| null` (diálogo para un ZIP fuera de la carpeta de backups) |
+| `restore_backup` | `path` | comprueba el ZIP, lo prepara en `restore-staging/` y reinicia la app (la UI pide confirmación antes) |
 | `export_catalog` | `format: 'csv' \| 'xlsx'`, `filter?: BeerFilter`, `path?` | `ExportResult { path, rows, items } \| null` (sin `path` abre el diálogo de guardar; cancelar devuelve `null`) |
 | `export_import_errors` | `importId`, `path?` | `string \| null` (ruta del CSV de errores y avisos) |
-| `get_settings` | — | `SettingsDto` |
-| `set_setting` | `key`, `value` | `void` |
+| `get_settings` | — | `SettingsDto { backupRetention, backupLastRun, uiTheme }` |
+| `get_app_info` | — | `AppInfo { version, schemaVersion, readOnly, restoredFrom, startupWarning, paths }` |
+| `set_setting` | `key: 'backup.retention' \| 'ui.theme'`, `value` | `SettingsDto` (retención 1–100; tema `light`/`dark`/`system`) |
 | `open_data_folder` | `which: 'data' \| 'photos' \| 'backups'` | `void` |
 
 Exportación: solo cervezas vivas. CSV en UTF-8 con BOM, separador `;` y decimales con coma, con las cabeceras de la colección (`Pais` como "País - Región"), para abrirlo en Excel en español y poder volver a importarlo. XLSX con la hoja `DB` (mismas columnas; ABV como porcentaje y fechas como fecha) y la hoja `Piezas` (cerveza, cervecera y los campos de la pieza).
@@ -254,15 +261,19 @@ sequenceDiagram
 
 1. Al arrancar, `get_settings` devuelve `backup.last_run`.
 2. Si no existe o tiene más de 24 h → `run_backup`.
-3. `VACUUM INTO` a un temporal, ZIP con `photos/`, nombre `brewaria-YYYYMMDDTHHMM.zip`.
+3. `VACUUM INTO` a un temporal, ZIP con `photos/`, nombre `brewaria-YYYYMMDDTHHMMSS.zip` (hora local). Se escribe como `.zip.part` y se renombra al terminar: un fallo (disco lleno) no deja un ZIP roto ni toca los anteriores.
 4. Se actualiza `backup.last_run` y se purgan backups hasta `backup.retention`.
 5. Fallo → aviso no bloqueante en la barra inferior; la app sigue funcionando.
+
+### 4.4 Segunda instancia
+
+La instancia que arranca primero bloquea `brewaria.lock`. Otra instancia abre la base en solo lectura, no migra ni hace backups, y cualquier escritura devuelve `READ_ONLY`; la UI muestra un banner persistente.
 
 ### 4.3 Restauración
 
 1. Ajustes → Backups → elegir ZIP → confirmación con la fecha y el tamaño.
-2. Se cierra la conexión SQLite, se renombra la carpeta actual a `restore-<ts>`, se descomprime.
-3. Se reinicia la app; en el arranque se ejecuta `PRAGMA integrity_check`.
+2. `restore_backup` descomprime el ZIP en `restore-staging/` y comprueba que trae `brewaria.db` y que pasa `PRAGMA integrity_check`; si no, error y no cambia nada.
+3. Se reinicia la app. Al arrancar, antes de abrir la base, `brewaria.db` y `photos/` actuales se mueven a `restore-<ts>/` y se colocan los del backup. Se vuelve a ejecutar `integrity_check`; si falla, se deshace y se avisa.
 
 ## 5. Matriz de validaciones
 

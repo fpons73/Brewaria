@@ -16,6 +16,7 @@ pub fn list_trash(state: State<'_, AppState>) -> AppResult<Vec<TrashEntry>> {
 /// Permanently deletes the trash. Orphan photo files are removed after the commit.
 #[tauri::command]
 pub fn empty_trash(state: State<'_, AppState>) -> AppResult<PurgeResult> {
+    state.ensure_writable()?;
     let mut conn = state.db()?;
     let tx = conn.transaction()?;
     let (mut result, hashes) = trash::purge_rows(&tx)?;
