@@ -86,6 +86,8 @@ pub fn run() {
             commands::import::run_import,
             commands::import::cancel_import,
             commands::import::list_imports,
+            commands::export::export_catalog,
+            commands::export::export_import_errors,
             commands::stats::get_stats,
             commands::trash::list_trash,
             commands::trash::empty_trash,

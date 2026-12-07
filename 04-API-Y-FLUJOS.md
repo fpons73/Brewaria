@@ -219,10 +219,13 @@ Reglas:
 | `run_backup` | `manual?: boolean` | `BackupResult { path, bytes, createdAt }` |
 | `list_backups` | — | `Vec<BackupSummary>` |
 | `restore_backup` | `path` | `void` (requiere reinicio; pide confirmación) |
-| `export_catalog` | `format: 'csv' \| 'xlsx'`, `filter?`, `path?` | `ExportResult { path, rows }` |
+| `export_catalog` | `format: 'csv' \| 'xlsx'`, `filter?: BeerFilter`, `path?` | `ExportResult { path, rows, items } \| null` (sin `path` abre el diálogo de guardar; cancelar devuelve `null`) |
+| `export_import_errors` | `importId`, `path?` | `string \| null` (ruta del CSV de errores y avisos) |
 | `get_settings` | — | `SettingsDto` |
 | `set_setting` | `key`, `value` | `void` |
 | `open_data_folder` | `which: 'data' \| 'photos' \| 'backups'` | `void` |
+
+Exportación: solo cervezas vivas. CSV en UTF-8 con BOM, separador `;` y decimales con coma, con las cabeceras de la colección (`Pais` como "País - Región"), para abrirlo en Excel en español y poder volver a importarlo. XLSX con la hoja `DB` (mismas columnas; ABV como porcentaje y fechas como fecha) y la hoja `Piezas` (cerveza, cervecera y los campos de la pieza).
 
 ## 4. Flujos detallados
 

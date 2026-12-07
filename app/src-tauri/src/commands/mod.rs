@@ -3,6 +3,7 @@
 
 pub mod beers;
 pub mod catalog;
+pub mod export;
 pub mod import;
 pub mod items;
 pub mod photos;
